@@ -155,23 +155,23 @@ function buildBingham(n){
  // Roof is a stepped skin, not a solid prism: each horizontal strip follows
  // the mapped perimeter. Equal-height runs are merged to keep mobile GPU cost bounded.
  const rise=Math.min(3.2,n.roofRise+0.6),step=.25;
- rows(p,step,(l,r,z)=>{let start=l,last=-1;for(let x=l;x<=r+.001;x+=step){const y=Math.min(rise,Math.floor(dist(p,x,z)*.65/v)*v);if(last<0){start=x;last=y;}if(y!==last){b.box((start+x-step)/2,h+last+.08,z,x-start,.16,step,roof);start=x;last=y;}}b.box((start+r)/2,h+last+.08,z,r-start+step,.16,step,roof);});
+ rows(p,step,(l,r,z)=>{let start=l,last=-1;for(let x=l;x<=r+.001;x+=step){const y=Math.min(rise,Math.floor(dist(p,x,z)*.65/v)*v);if(last<0){start=x;last=y;}if(y!==last){b.box((start+x-step)/2,h+last+.08,z,x-start,.30,step,roof);start=x;last=y;}}b.box((start+r)/2,h+last+.08,z,r-start+step,.30,step,roof);});
  return b.finish(new THREE.Group(),true);
 }
 
 function makeDetail(n){if(n.profile?.key==='bingham')return buildBingham(n);const b=batch(),p=n.p,h=n.height,random=rng(n.id),pick=()=>palette[Math.floor(random()*palette.length)];
 const floors=n.profile?.floors||Math.max(1,Math.min(8,Math.round(h/3.4))),fh=h/floors;
-const step=.5;rows(p,step,(l,r,z)=>b.box((l+r)/2,h/2,z,r-l+step,h,step,0x9b6550));
-const pitched=n.pitched;rows(p,step,(l,r,z)=>{let last=-1,start=l;for(let x=l;x<=r+step*.1;x+=step){let roof= pitched?Math.min(n.roofRise,Math.floor(dist(p,x,z)*.48/.125)*.125):0; if(last<0){last=roof;start=x;}if(roof!==last){b.box((start+x-step)/2,h+last/2+.12,z,x-start,last+.24,step,n.profile?.roofColor||C.roof);start=x;last=roof;}}b.box((start+r)/2,h+last/2+.12,z,r-start+step,last+.24,step,n.profile?.roofColor||C.roof);});
+const step=.5; // Detailed building walls are perimeter masonry, not filled footprints.
+const pitched=n.pitched;rows(p,step,(l,r,z)=>{let last=-1,start=l;for(let x=l;x<=r+step*.1;x+=step){let roof= pitched?Math.min(n.roofRise,Math.floor(dist(p,x,z)*.48/.125)*.125):0; if(last<0){last=roof;start=x;}if(roof!==last){b.box((start+x-step)/2,h+last+.10,z,x-start,.40,step,n.profile?.roofColor||C.roof);start=x;last=roof;}}b.box((start+r)/2,h+last+.10,z,r-start+step,.40,step,n.profile?.roofColor||C.roof);});
 for(let i=1;i<p.length;i++){const a=p[i-1],q=p[i],dx=q[0]-a[0],dz=q[1]-a[1],len=Math.hypot(dx,dz);if(len<.55)continue;const ux=dx/len,uz=dz/len;let nx=-uz,nz=ux;if(inside(p,(a[0]+q[0])/2+nx*.2,(a[1]+q[1])/2+nz*.2)){nx=-nx;nz=-nz;}const angle=-Math.atan2(uz,ux);
 const add=(u,y,w,hh,dep,col,out=0)=>b.box(a[0]+ux*u+nx*out,y,a[1]+uz*u+nz*out,w,hh,dep,col,angle);
 add(len/2,.22,len,.44,.28,C.stone,.07);add(len/2,h-.12,len+.12,.24,.4,C.stone,.12);
 const custom=n.profile&&n.photoEdge?.i===i;
 const bay=Math.max(1,Math.round(len/2.65));const spacing=len/bay;const winW=Math.min(1.25,spacing*.56);
 const brickRows=Math.ceil(h/.25),cols=Math.ceil(len/.5);
-for(let j=0;j<brickRows;j++){const y=(j+.5)*h/brickRows,fi=Math.min(floors-1,Math.floor(y/fh)),local=y-fi*fh;for(let k=0;k<cols;k++){const u=(k+.5)*len/cols;const nearest=(Math.floor(u/spacing)+.5)*spacing;const windowGap=len>2.2&&Math.abs(u-nearest)<winW*.55&&local>fh*.24&&local<fh*.8;if(windowGap&&!custom)continue;add(u,y,len/cols-.012,h/brickRows-.013,.19,pick(),.13);}}
+for(let j=0;j<brickRows;j++){const y=(j+.5)*h/brickRows,fi=Math.min(floors-1,Math.floor(y/fh)),local=y-fi*fh;for(let k=0;k<cols;k++){const u=(k+.5)*len/cols;const nearest=(Math.floor(u/spacing)+.5)*spacing;const nearestBay=Math.min(bay-1,Math.floor(u/spacing));const door=fi===0&&i===n.entryEdge&&nearestBay===Math.floor(bay/2)&&len>5;const wh=door?Math.min(2.5,fh*.8):Math.min(1.9,fh*.56),ww=door?Math.min(1.5,spacing*.7):winW,cy=door?wh/2:fh*.53;const windowGap=len>2.2&&Math.abs(u-nearest)<(ww+.16)/2&&Math.abs(local-cy)<(wh+.12)/2;if(windowGap&&!custom)continue;add(u,y,len/cols-.012,h/brickRows-.013,.375,pick(),-.16);}}
 if(custom){photoArchitecture(b,n,n.photoEdge);continue;}
-for(let f=0;f<floors;f++){const y=f*fh+fh*.53,wh=Math.min(1.9,fh*.56);if(f>0)add(len/2,f*fh,len,.125,.27,0xc59c78,.15);if(len<2.2)continue;for(let k=0;k<bay;k++){const u=(k+.5)*spacing;const door=f===0&&i===n.entryEdge&&k===Math.floor(bay/2)&&len>5;const hh=door?Math.min(2.5,fh*.8):wh,cy=door?hh/2:y,w=door?Math.min(1.5,spacing*.7):winW;add(u,cy,w+.25,hh+.25,.18,C.stone,.22);add(u,cy,w,hh,.15,door?0x665b48:C.glass,.34);add(u,cy,w,.075,.09,C.stone,.43);add(u,cy,.065,hh,.09,C.stone,.43);add(u,cy-hh/2-.09,w+.36,.125,.35,C.stone,.28);if(door){add(u,.08,w+.8,.16,.7,C.stone,.45);add(u,hh+.2,w+.48,.22,.4,C.stone,.34);}}}}
+for(let f=0;f<floors;f++){const y=f*fh+fh*.53,wh=Math.min(1.9,fh*.56);if(f>0)add(len/2,f*fh,len,.125,.27,0xc59c78,.15);if(len<2.2)continue;for(let k=0;k<bay;k++){const u=(k+.5)*spacing;const door=f===0&&i===n.entryEdge&&k===Math.floor(bay/2)&&len>5;const hh=door?Math.min(2.5,fh*.8):wh,cy=door?hh/2:y,w=door?Math.min(1.5,spacing*.7):winW;for(const sign of [-1,1])add(u+sign*(w/2+.055),cy,.11,hh+.22,.26,C.stone,-.08);for(const sign of [-1,1])add(u,cy+sign*(hh/2+.055),w+.22,.11,.26,C.stone,-.08);add(u,cy,w,hh,.10,door?0x665b48:C.glass,-.21);add(u,cy,w,.075,.09,C.stone,-.13);add(u,cy,.065,hh,.09,C.stone,-.13);add(u,cy-hh/2-.09,w+.36,.125,.35,C.stone,.28);if(door){add(u,.08,w+.8,.16,.7,C.stone,.45);add(u,hh+.2,w+.48,.22,.4,C.stone,.34);}}}}
 return b.finish(new THREE.Group(),true);}
 export async function loadCampus(scene,camera,controls,ui,oldBuilding){
 const response=await fetch('./campus-data.json');if(!response.ok)throw Error('Campus map unavailable');const data=await response.json();if(!data.features?.length)throw Error('Campus map empty');
