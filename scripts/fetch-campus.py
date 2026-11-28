@@ -51,6 +51,7 @@ for f in features:
 # Fail the build if a landmark's known mapped footprint disappears.
 landmarks = {
     "862174546": "Old Centre",
+    "843198953": "Bingham Hall",
     "338925810": "Crounse Hall / Grace Doherty Library",
     "843198115": "Olin Hall",
     "338924410": "Roush Campus Center",
