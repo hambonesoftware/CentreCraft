@@ -47,3 +47,20 @@ print("Saved",len(features),"features,",count,"building footprints")
 for f in features:
     if f['kind']=='building' and f['tags'].get('name'):
         print('Named footprint:',f['id'],f['tags']['name'])
+
+# Fail the build if a landmark's known mapped footprint disappears.
+landmarks = {
+    "862174546": "Old Centre",
+    "338925810": "Crounse Hall / Grace Doherty Library",
+    "843198115": "Olin Hall",
+    "338924410": "Roush Campus Center",
+    "843198108": "Young Hall",
+    "843198114": "Breckinridge Hall",
+    "843198109": "Old Carnegie",
+    "338924391": "Norton Center for the Arts",
+}
+actual = {str(f["id"]): f for f in features if f["kind"] == "building"}
+missing = [name for id, name in landmarks.items() if id not in actual]
+if missing:
+    sys.exit("Landmark footprints missing: " + ", ".join(missing))
+print("Verified all", len(landmarks), "landmark footprint IDs")
