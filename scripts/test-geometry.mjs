@@ -8,9 +8,9 @@ class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame};';
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds};';
 globalThis.__mockThree=mock;
-const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
 for(const key of ['bingham','young','breck']){
  const profile=profiles.find(p=>p.key===key);
@@ -23,3 +23,14 @@ for(const key of ['bingham','young','breck']){
  assert(count>1000&&count<500000,key+' unexpected geometry count: '+count);
  console.log('Validated voxel geometry:',key,count,'instances; references:',elevationSpecs[key].refs.length);
 }
+
+const dem=JSON.parse(fs.readFileSync('_site/terrain.json','utf8'));
+const height=(x,z)=>{const u=Math.max(0,Math.min(dem.nx-1,(x-dem.x0)/dem.dx)),v=Math.max(0,Math.min(dem.nz-1,(z-dem.z0)/dem.dz));const i=Math.min(dem.nx-2,Math.floor(u)),j=Math.min(dem.nz-2,Math.floor(v)),a=u-i,b=v-j,k=j*dem.nx+i,g=dem.offsetCm;return ((g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+dem.nx]*(1-a)+g[k+dem.nx+1]*a)*b)/100;};
+const historic=data.features.find(f=>String(f.id)==='862174546');assert(historic);
+const fr=frame(historic.points),east=photoFront(historic.points,{bearing:273.5675});assert(east&&east.nx>.5,'Old Centre facade must face east');
+const site={x:fr.x,z:fr.z,angle:Math.atan2(east.nx,east.nz)};
+oldCentreGrounds(new Group(),{y:height},site,data.features.filter(f=>f.kind==='path'&&f.points.length>1),{scale:{x:Math.max(.65,Math.min(1.6,fr.w/30)),z:Math.max(.65,Math.min(1.6,fr.d/17))}});
+const elevation=site.lawnProfile.map(p=>({distanceM:p.distance,elevationM:Math.round((p.relativeY+dem.referenceElevation)*100)/100}));
+const audit={orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source};
+fs.writeFileSync('_site/old-centre-audit.json',JSON.stringify(audit,null,2));
+console.log('Old Centre audit:',JSON.stringify(audit));
