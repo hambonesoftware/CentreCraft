@@ -20,7 +20,7 @@ jobs:
         run: |
           test -s index.html
           mkdir -p _site
-          cp index.html campus.js _site/
+          cp index.html campus.js survey.html _site/
           touch _site/.nojekyll
       - name: Validate JavaScript modules
         run: |
