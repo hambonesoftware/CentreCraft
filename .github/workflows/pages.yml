@@ -30,6 +30,8 @@ jobs:
           node --check /tmp/index.mjs
       - name: Fetch geographic campus data
         run: python3 scripts/fetch-campus.py _site/campus-data.json
+      - name: Test landmark voxel geometry
+        run: node scripts/test-geometry.mjs _site/campus-data.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
