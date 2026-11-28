@@ -1,0 +1,25 @@
+// Exercise the same landmark geometry generator against real mapped footprints.
+// Renderer stubs validate geometry transforms without needing a GPU.
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+let count=0;
+class Group{constructor(){this.children=[];}add(x){this.children.push(x);}}
+class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={set:(...a)=>this.scl=a};this.rotation={set:(...a)=>this.rot=a};}updateMatrix(){this.matrix=[...this.pos,...this.scl,...this.rot];}}
+class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
+const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
+let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame};';
+globalThis.__mockThree=mock;
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
+for(const key of ['bingham','young','breck']){
+ const profile=profiles.find(p=>p.key===key);
+ const f=data.features.find(f=>String(f.id)===profile.id&&f.kind==='building');
+ assert(f,key+' footprint missing');
+ const edge=photoFront(f.points,profile);assert(edge,key+' facade missing');
+ count=0;
+ const n={id:f.id,p:f.points,height:profile.height,profile,photoEdge:edge};
+ buildSurveyShell(n);
+ assert(count>1000&&count<500000,key+' unexpected geometry count: '+count);
+ console.log('Validated voxel geometry:',key,count,'instances; references:',elevationSpecs[key].refs.length);
+}
