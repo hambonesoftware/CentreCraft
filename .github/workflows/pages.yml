@@ -30,13 +30,13 @@ jobs:
           node --check /tmp/index.mjs
       - name: Fetch geographic campus data
         run: python3 scripts/fetch-campus.py _site/campus-data.json
-      - name: Test landmark voxel geometry
-        run: node scripts/test-geometry.mjs _site/campus-data.json
       - name: Acquire measured terrain
         timeout-minutes: 4
         run: |
           python3 -m pip install --quiet numpy rasterio Pillow
           python3 scripts/fetch-terrain.py _site
+      - name: Test landmark voxel geometry and east lawn profile
+        run: node scripts/test-geometry.mjs _site/campus-data.json
       - name: Acquire open aerial and street-level imagery
         continue-on-error: true
         timeout-minutes: 8
