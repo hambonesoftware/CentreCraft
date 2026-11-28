@@ -43,3 +43,7 @@ out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "campus-data.json")
 out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text(json.dumps({"source":url,"attribution":"© OpenStreetMap contributors","origin":[lat0,lon0],"bbox":bbox,"features":features},separators=(",",":")))
 print("Saved",len(features),"features,",count,"building footprints")
+
+for f in features:
+    if f['kind']=='building' and f['tags'].get('name'):
+        print('Named footprint:',f['id'],f['tags']['name'])
