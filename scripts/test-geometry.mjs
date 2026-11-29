@@ -8,9 +8,9 @@ class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof};';
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,restoreOldCentreLandscape,voxelHedge};';
 globalThis.__mockThree=mock;
-const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
 for(const key of ['bingham','young','breck']){
  const profile=profiles.find(p=>p.key===key);
@@ -30,8 +30,20 @@ const historic=data.features.find(f=>String(f.id)==='862174546');assert(historic
 const fr=frame(historic.points),east=photoFront(historic.points,{bearing:273.5675});assert(east&&east.nx>.5,'Old Centre facade must face east');
 const site={x:fr.x,z:fr.z,angle:Math.atan2(east.nx,east.nz)};
 oldCentreGrounds(new Group(),{y:height},site,data.features.filter(f=>f.kind==='path'&&f.points.length>1),{scale:{x:Math.max(.65,Math.min(1.6,fr.w/30)),z:Math.max(.65,Math.min(1.6,fr.d/17))}});
+const model={scale:{x:Math.max(.65,Math.min(1.6,fr.w/30)),z:Math.max(.65,Math.min(1.6,fr.d/17))}};
+const features=kind=>data.features.filter(f=>f.kind===kind);
+count=0;
+const restored=restoreOldCentreLandscape(new Group(),{y:height},site,model,features('path'),features('building'),features('road'),features('tree'),features('hedge'));
+assert(restored.hedges.length>0||features('hedge').length>0,'No hedge geometry restored');
+assert(restored.hedges.every(h=>h.voxelCount>0),'empty hedge run');
+assert(restored.trees.every(t=>t.voxelCount>1),'empty tree canopy');
+assert(count>0,'empty permanent landscape');
+const synthetic=restoreOldCentreLandscape(new Group(),{y:(x,z)=>z*.05},{x:0,z:0,angle:0},{scale:{x:1,z:1}});
+assert.equal(synthetic.hedges.length,2);
+assert.equal(synthetic.trees.length,8);
+console.log('Validated permanent landscaping:',restored.hedges.length,'hedge runs;',restored.trees.length,'mature trees;',restored.skipped.length,'conflicts or duplicates; mapped hedge ways:',features('hedge').length);
 const elevation=site.lawnProfile.map(p=>({distanceM:p.distance,elevationM:Math.round((p.relativeY+dem.referenceElevation)*100)/100}));
-const audit={orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source};
+const audit={orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source,landscape:{hedgeRuns:restored.hedges.length,matureTrees:restored.trees.length,skippedTrees:restored.skipped.length,mappedHedges:features('hedge').length,source:restored.source}};
 fs.writeFileSync('_site/old-centre-audit.json',JSON.stringify(audit,null,2));
 console.log('Old Centre audit:',JSON.stringify(audit));
 
