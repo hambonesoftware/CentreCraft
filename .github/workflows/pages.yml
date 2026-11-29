@@ -20,7 +20,7 @@ jobs:
         run: |
           test -s index.html
           mkdir -p _site
-          cp index.html campus.js survey.html _site/
+          cp index.html campus.js survey.html evidence.html _site/
           touch _site/.nojekyll
       - name: Validate JavaScript modules
         run: |
@@ -33,8 +33,11 @@ jobs:
       - name: Acquire measured terrain
         timeout-minutes: 4
         run: |
-          python3 -m pip install --quiet numpy rasterio Pillow
+          python3 -m pip install --quiet numpy rasterio Pillow scipy
           python3 scripts/fetch-terrain.py _site
+      - name: Build high-resolution campus evidence
+        timeout-minutes: 6
+        run: python3 scripts/build-evidence.py _site
       - name: Test landmark voxel geometry and east lawn profile
         run: node scripts/test-geometry.mjs _site/campus-data.json
       - name: Acquire open aerial and street-level imagery
