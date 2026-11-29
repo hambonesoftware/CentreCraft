@@ -23,7 +23,7 @@ def get(url,timeout=30):
 stac="https://spved5ihrl.execute-api.us-west-2.amazonaws.com"
 manifest={"generated":datetime.datetime.now(datetime.timezone.utc).isoformat(),"attribution":"KyFromAbove / Kentucky Division of Geographic Information (public domain with attribution)","buildings":{},"catalog":{},"errors":[]}
 ids={"862174546","338925810","843198115","338924410","843198108","843198114","843198109","338924391","843198953"}
-features=[f for f in data["features"] if str(f["id"]) in ids and f["kind"]=="building"]
+features=[f for f in data["features"] if f["kind"]=="building" and (str(f["id"]) in ids or f.get("tags",{}).get("name"))]
 bbox=data["bbox"]
 def search(collection):
     q=urllib.parse.urlencode({"collections":collection,"bbox":",".join(map(str,bbox)),"limit":20})
@@ -37,7 +37,7 @@ def asset_url(a):
     return href
 def image_assets(item):
     return [asset_url(a) for a in item.get("assets",{}).values() if asset_url(a).lower().split("?")[0].endswith((".tif",".tiff"))]
-for collection in ["orthos-phase3","laz-phase3","dem-phase3"]:
+for collection in ["orthos-phase3","laz-phase3","dem-phase3","laz-phase2","dem-phase2","laz-phase1","dem-phase1"]:
     try:
         items=search(collection)
         manifest["catalog"][collection]=[{"id":f.get("id"),"datetime":f.get("properties",{}).get("datetime"),"bbox":f.get("bbox"),"assets":[asset_url(a) for a in f.get("assets",{}).values() if asset_url(a)]} for f in items]
