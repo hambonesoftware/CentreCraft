@@ -8,9 +8,9 @@ class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge};';
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge};';
 globalThis.__mockThree=mock;
-const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
 for(const key of ['bingham','young','breck']){
  const profile=profiles.find(p=>p.key===key);
@@ -42,6 +42,22 @@ const synthetic=restoreOldCentreLandscape(new Group(),{y:(x,z)=>z*.05},{x:0,z:0,
 assert.equal(synthetic.hedges.length,2);
 assert.equal(synthetic.trees.length,8);
 console.log('Validated permanent landscaping:',restored.hedges.length,'hedge runs;',restored.trees.length,'mature trees;',restored.skipped.length,'conflicts or duplicates; mapped hedge ways:',features('hedge').length);
+const olinProfile=profiles.find(p=>p.key==='olin'),olinFootprint=data.features.find(f=>String(f.id)===olinProfile.id&&f.kind==='building');
+assert(olinFootprint,'Olin footprint missing');
+const olinEdge=photoFront(olinFootprint.points,olinProfile);assert(olinEdge&&olinEdge.nx>.5,'Olin east face missing');
+const olinBase=Math.max(...olinFootprint.points.map(([x,z])=>height(x,z)))+.06;
+const olinEvidence=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8')).buildings[olinProfile.id];
+const olinAccepted=compatibleLandmarkRoof(olinProfile,olinEvidence,olinBase,dem.referenceElevation);
+const olin={id:olinProfile.id,p:olinFootprint.points,profile:olinProfile,photoEdge:olinEdge,baseY:olinBase,groundHeight:height,evidence:olinAccepted?olinEvidence:null,height:olinAccepted?Math.max(2.5,olinEvidence.eaveElevationM-dem.referenceElevation-olinBase):olinProfile.height};
+count=0;buildOlinHall(olin);
+assert(count>1000&&count<500000,'Olin voxel budget');
+assert.equal(olin.olinAudit.eastColumns,6,'Olin entrance columns');
+assert(olin.olinAudit.wingWindowBays>=4,'Olin east wing bays missing');
+assert(olin.olinAudit.northDisplay,'Olin north display missing');
+assert(olin.olinAudit.brickVoxels>1000,'Olin masonry missing');
+const olinAudit={...olin.olinAudit,instances:count,wallHeightM:olin.height,roofAccepted:olinAccepted,eaveM:olinEvidence?.eaveM,peakM:olinEvidence?.peakM};
+fs.writeFileSync('_site/olin-audit.json',JSON.stringify(olinAudit,null,2));
+console.log('Olin Hall reconstruction audit:',JSON.stringify(olinAudit));
 const elevation=site.lawnProfile.map(p=>({distanceM:p.distance,elevationM:Math.round((p.relativeY+dem.referenceElevation)*100)/100}));
 const audit={orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source,landscape:{hedgeRuns:restored.hedges.length,matureTrees:restored.trees.length,skippedTrees:restored.skipped.length,mappedHedges:features('hedge').length,source:restored.source}};
 fs.writeFileSync('_site/old-centre-audit.json',JSON.stringify(audit,null,2));
