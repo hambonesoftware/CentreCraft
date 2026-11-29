@@ -8,9 +8,9 @@ class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds};';
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof};';
 globalThis.__mockThree=mock;
-const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
 for(const key of ['bingham','young','breck']){
  const profile=profiles.find(p=>p.key===key);
@@ -34,3 +34,22 @@ const elevation=site.lawnProfile.map(p=>({distanceM:p.distance,elevationM:Math.r
 const audit={orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source};
 fs.writeFileSync('_site/old-centre-audit.json',JSON.stringify(audit,null,2));
 console.log('Old Centre audit:',JSON.stringify(audit));
+
+const inventory=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8'));
+assert.equal(inventory.buildingCount,data.features.filter(f=>f.kind==='building').length);
+let tested=0;
+for(const [id,rec] of Object.entries(inventory.buildings)){
+ if(!rec.roofGrid)continue;
+ const grid=rec.roofGrid;
+ assert(grid.runs.length>0&&grid.step>0&&grid.runs.every(r=>r.length===4&&r.every(Number.isFinite)&&r[2]>0),'invalid roof strips '+id);
+ assert(rec.eaveM>=2.2&&rec.peakM>=rec.eaveM,'invalid height estimates '+id);
+ const f=data.features.find(f=>String(f.id)===id&&f.kind==='building');assert(f);
+ const baseY=Math.max(...f.points.map(([x,z])=>height(x,z)))+.06;
+ const n={baseY,height:Math.max(2.5,rec.eaveElevationM-dem.referenceElevation-baseY),evidence:rec};
+ let roofCount=0;
+ const collector={box(...args){assert(args.slice(0,6).every(Number.isFinite));assert(args.slice(3,6).every(x=>x>0));roofCount++;}};
+ assert(measuredRoof(collector,n,true)&&roofCount>0,'empty measured roof '+id);
+ tested++;
+}
+assert.equal(tested,inventory.lidarRoofCount);
+console.log('Validated campus-wide evidence:',inventory.buildingCount,'footprints;',tested,'LiDAR-derived roof grids');
