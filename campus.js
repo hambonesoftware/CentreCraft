@@ -391,7 +391,77 @@ function pathColor(t){if(t.surface==='brick'||t.surface==='paving_stones'||t.sur
  * 2021; see Wikimedia Old Centre, Centre College, Walnut Street, Danville, KY.jpg.
  * Exact seal center is not surveyed: snap a photo-informed estimate to nearby mapped paving.
  */
-function oldCentreGrounds(group,ground,site,paths,building){
+
+// Persistent, terrain-aware landscape primitives. Surveyed positions and
+// inherited photo-inspired placements are kept distinct in the audit.
+function voxelHedge(b,ground,points,width,height,seed,angle=0){
+ const random=rng(seed),colors=[0x3b623c,0x4a713f,0x557b45,0x42673c,0x638348],v=.20;
+ let cells=0;
+ for(let i=1;i<points.length;i++){
+  const [x,z]=points[i-1],[u,w]=points[i],dx=u-x,dz=w-z,len=Math.hypot(dx,dz);if(len<.02)continue;
+  const n=Math.max(1,Math.ceil(len/.25)),a=-Math.atan2(dz,dx),nx=-dz/len,nz=dx/len;
+  for(let j=0;j<n;j++){
+   const t=(j+.5)/n,cx=x+dx*t,cz=z+dz*t;
+   const rows=Math.max(2,Math.round(width/v)),layers=Math.max(3,Math.round(height/v));
+   for(let k=0;k<rows;k++)for(let l=0;l<layers;l++){
+    const off=(k-(rows-1)/2)*v,px=cx+nx*off,pz=cz+nz*off;
+    if(l===layers-1&&(k===0||k===rows-1)&&random()<.72)continue;
+    if(l===0&&(k===0||k===rows-1)&&random()<.34)continue;
+    const h=height/layers;
+    b.box(px,ground.y(px,pz)+(l+.5)*h,pz,len/n+.015,h+.012,v+.012,colors[Math.floor(random()*colors.length)],a);
+    cells++;
+   }
+  }
+ }
+ return cells;
+}
+function matureLandscapeTree(b,ground,x,z,h,seed){
+ const random=rng(seed),g=ground.y(x,z),v=.60,r=h*.27;
+ b.box(x,g+h*.32,z,.58,h*.64,.58,0x796148);
+ let cells=1;
+ for(let i=-Math.ceil(r/v);i<=Math.ceil(r/v);i++)for(let k=-Math.ceil(r/v);k<=Math.ceil(r/v);k++)for(let j=-Math.ceil(r/v*.7);j<=Math.ceil(r/v*.85);j++){
+  const d=Math.hypot(i*v,k*v,j*v*1.35);
+  if(d<r*(.88+random()*.16)){
+   b.box(x+i*v,g+h*.76+j*v,z+k*v,v+.015,v+.015,v+.015,leaves[Math.floor(random()*leaves.length)]);cells++;
+  }
+ }
+ return cells;
+}
+function restoreOldCentreLandscape(group,ground,site,building,paths=[],buildings=[],roads=[],mappedTrees=[],mappedHedges=[]){
+ const angle=site.angle,fx=Math.sin(angle),fz=Math.cos(angle),rx=Math.cos(angle),rz=-Math.sin(angle);
+ const sx=building.scale.x||1,sz=building.scale.z||1;
+ const local=(u,v)=>[site.x+rx*u*sx+fx*v*sz,site.z+rz*u*sx+fz*v*sz];
+ const b=batch(),hedges=[],trees=[],skipped=[];
+ // Original prototype layout, transformed by the same rotation and scale as
+ // Old Centre. Exact hedge dimensions and tree locations remain inferred.
+ const occupied=(x,z)=>buildings.some(f=>f.points?.length>=4&&inside(f.points,x,z));
+ const onRoad=(x,z)=>roads.some(f=>dist(f.points,x,z)<mappedWidth(f.tags||{},'road')/2+.5);
+ const onPath=(x,z)=>paths.some(f=>f.tags?.area==='yes'?inside(f.points,x,z):dist(f.points,x,z)<mappedWidth(f.tags||{},'path')/2+.3);
+ for(const [u0,u1] of [[-14,-2.8],[2.8,14]]){
+  // Preserve the original two flanking hedges but break them wherever a
+  // mapped pedestrian route, building, or mapped hedge occupies the site.
+  let run=[];
+  const flush=()=>{if(run.length>1){const cells=voxelHedge(b,ground,run,.82*sz,.95,862174546+hedges.length);hedges.push({points:run,source:'original photo-inspired landscape',voxelCount:cells});}run=[];};
+  for(let u=u0;u<=u1+.001;u+=.25){
+   const p=local(Math.min(u,u1),10.35),[x,z]=p;
+   const duplicate=mappedHedges.some(f=>dist(f.points,x,z)<.8);
+   if(occupied(x,z)||onRoad(x,z)||onPath(x,z)||duplicate){flush();continue;}
+   run.push(p);
+  }
+  flush();
+ }
+ for(const [i,[u,v,h]] of [[-22,19,10],[23,19,11],[-29,38,12],[30,42,10],[-26,-15,9],[26,-17,10],[-40,4,11],[43,4,9]].entries()){
+  const [x,z]=local(u,v);
+  if(occupied(x,z)||onRoad(x,z)||onPath(x,z)){skipped.push({kind:'tree',x,z,reason:'conflicts with mapped feature'});continue;}
+  if(mappedTrees.some(f=>Math.hypot(f.points[0][0]-x,f.points[0][1]-z)<3)){skipped.push({kind:'tree',x,z,reason:'mapped tree already present'});continue;}
+  trees.push({x,z,height:h,source:'original photo-inspired landscape',voxelCount:matureLandscapeTree(b,ground,x,z,h,862174546+i)});
+ }
+ b.finish(group,true);
+ site.landscape={hedges,trees,skipped,source:'original prototype transformed to mapped Old Centre and terrain; positions not independently surveyed'};
+ return site.landscape;
+}
+
+function oldCentreGrounds(group,ground,site,paths,building,buildings=[],roads=[]){
  const a=site.angle,fx=Math.sin(a),fz=Math.cos(a),rx=Math.cos(a),rz=-Math.sin(a);
  const scaleZ=building.scale.z||1,front=9.5*scaleZ;
  const local=(u,v)=>[site.x+rx*u+fx*v,site.z+rz*u+fz*v];
@@ -403,10 +473,13 @@ function oldCentreGrounds(group,ground,site,paths,building){
  const brick=batch(),colors=[0xaa735b,0xb68168,0x9c6955,0xbb896f,0xa8725b],random=rng(862174546);
  // Brick apron at the front portico and the short link to the seal; leave
  // farther lawn/paths to the geographic layer.
- const rect=(u0,u1,v0,v1)=>{for(let v=v0;v<v1;v+=.24)for(let u=u0;u<u1;u+=.25){const [x,z]=local(u+.125,v+.12);if(Math.hypot(x-seal.x,z-seal.z)<.51)continue;brick.box(x,ground.y(x,z)+.085,z,.242,.045,.232,colors[Math.floor(random()*colors.length)],a);}};
+ const rect=(u0,u1,v0,v1,check=false)=>{for(let v=v0;v<v1;v+=.24)for(let u=u0;u<u1;u+=.25){const [x,z]=local(u+.125,v+.12);if(Math.hypot(x-seal.x,z-seal.z)<.51)continue;if(check&&(buildings.some(f=>f.points?.length>=4&&inside(f.points,x,z))||roads.some(f=>dist(f.points,x,z)<mappedWidth(f.tags||{},'road')/2+.15)))continue;brick.box(x,ground.y(x,z)+.085,z,.242,.045,.232,colors[Math.floor(random()*colors.length)],a);}};
  const width=14*building.scale.x;
- rect(-width/2,width/2,front-.15,front+1.65);
- rect(Math.min(-1.1,seal.u-1.1),Math.max(1.1,seal.u+1.1),front+1.65,seal.v+1.05);
+ // Place transverse paving beyond the hedge line, matching the original layout.
+ const transverse=11.5*scaleZ;
+ rect(-2.4*building.scale.x,2.4*building.scale.x,front-.15,transverse);
+ rect(-width/2,width/2,transverse,transverse+2.1*scaleZ,true);
+ rect(Math.min(-1.1,seal.u-1.1),Math.max(1.1,seal.u+1.1),transverse+2.1*scaleZ,Math.max(seal.v+1.05,50*scaleZ),true);
  // Flush brass medallion with weathered patina, three columns and sun rays.
  // Pattern is a voxel interpretation, not a copied seal texture.
  const radius=.49,v=.025,patina=0x658e84,metal=0x94815b,shadow=0x456961;
@@ -436,6 +509,7 @@ console.info('Photo-reference matches',Array.from(assigned.entries()).map(([f,p]
 for(const f of data.features){const p=f.points,t=f.tags||{};if(!p?.length)continue;
 if(f.kind==='road'||f.kind==='path'){if(t.tunnel==='yes'||Number(t.layer)<0||t.highway==='corridor')continue;const w=mappedWidth(t,f.kind);if(t.area==='yes'&&p.length>3){polygon(p,.055,pathColor(t));continue;}if(f.kind==='path'){road(p,w,.065,pathColor(t));if(t.footway==='crossing'&&t.crossing!=='unmarked'){for(let j=1;j<p.length;j++){const a=p[j-1],b=p[j],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let u=.15;u<len;u+=.65){const v=Math.min(len,u+.25);road([[a[0]+(b[0]-a[0])*u/len,a[1]+(b[1]-a[1])*u/len],[a[0]+(b[0]-a[0])*v/len,a[1]+(b[1]-a[1])*v/len]],w,.09,0xf0eee4);}}}}else{road(p,w,.025,C.road);const sw=t.sidewalk||'';if(['both','left'].includes(sw)||t['sidewalk:left']==='yes')inferredSidewalk(p,w,-1);if(['both','right'].includes(sw)||t['sidewalk:right']==='yes')inferredSidewalk(p,w,1);}continue;}
 if(f.kind==='crossing'){continue;}
+if(f.kind==='hedge'){voxelHedge(trees,ground,p,Math.min(3,number(t.width)||.85),Math.min(4,number(t.height)||1),f.id);continue;}
 if(f.kind==='green'||f.kind==='parking'){polygon(p,.012,f.kind==='green'?C.green:C.parking);continue;}
 if(f.kind==='tree'){const [x,z]=p[0],g=ground.y(x,z);tree({box:(a,b,c,w,h,d,col,ang)=>trees.box(a,b+g,c,w,h,d,col,ang)},x,z,f.id,false);continue;}
 if(f.kind!=='building'||p.length<4)continue;
@@ -452,9 +526,15 @@ n.low=low.finish(new THREE.Group());n.low.position.y=baseY;group.add(n.low);if(n
 }
 base.finish(group);trees.finish(group);
 if(!oldSite&&oldBuilding){oldSite={x:hx,z:hz,baseY:ground.y(hx,hz),angle:Math.PI/2,height:9,name:'Old Centre (approximate position)',estimated:true,match:'historic coordinate only',p:[]};oldBuilding.position.set(hx,oldSite.baseY,hz);oldBuilding.rotation.y=oldSite.angle;group.add(oldBuilding);named.push(oldSite);}
-if(oldSite&&oldBuilding)oldCentreGrounds(group,ground,oldSite,pathWays,oldBuilding);
+if(oldSite&&oldBuilding){
+ const landscape=new THREE.Group();landscape.name='Old Centre permanent landscaping';group.add(landscape);
+ const roads=data.features.filter(f=>f.kind==='road'),mappedTrees=data.features.filter(f=>f.kind==='tree'),mappedHedges=data.features.filter(f=>f.kind==='hedge');
+ oldCentreGrounds(landscape,ground,oldSite,pathWays,oldBuilding,buildings,roads);
+ restoreOldCentreLandscape(landscape,ground,oldSite,oldBuilding,pathWays,buildings,roads,mappedTrees,mappedHedges);
+ console.info('Restored Old Centre landscape:',oldSite.landscape.hedges.length,'hedge runs;',oldSite.landscape.trees.length,'mature trees;',oldSite.landscape.skipped.length,'conflicts or duplicates');
+}
 named.sort((a,b)=>a.name.localeCompare(b.name));ui.select.replaceChildren(new Option('Choose mapped landmark',''));named.forEach((n,i)=>ui.select.add(new Option((n.profile?'★ ':'')+n.name,String(i))));
-function focus(n,side=1){if(!n)return;const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);camera.position.set(n.x+Math.sin(a)*42*side+Math.cos(a)*12,(n.baseY||0)+19,n.z+Math.cos(a)*42*side-Math.sin(a)*12);controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'east-facing portico · seal position estimated · '+(ground.data?'USGS terrain':'flat fallback'):elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · inferred dimensions and sides':n.evidence?'LiDAR-derived roof proxy · façade inferred':'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
+function focus(n,side=1){if(!n)return;const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);camera.position.set(n.x+Math.sin(a)*42*side+Math.cos(a)*12,(n.baseY||0)+19,n.z+Math.cos(a)*42*side-Math.sin(a)*12);controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'east-facing portico · restored hedges and landscaping (estimated) · '+(ground.data?'USGS terrain':'flat fallback'):elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · inferred dimensions and sides':n.evidence?'LiDAR-derived roof proxy · façade inferred':'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
 ui.select.onchange=()=>{if(ui.select.value!=='')focus(named[Number(ui.select.value)]);};
 let tick=0;function update(pos){if(++tick%15!==0)return;const anchor=pos||camera.position;const ranked=nodes.map(n=>({n,d:Math.hypot(n.x-anchor.x,n.z-anchor.z)})).filter(o=>o.d<95&&camera.position.y-ground.y(camera.position.x,camera.position.z)<95&&camera.position.distanceTo(new THREE.Vector3(anchor.x,ground.y(anchor.x,anchor.z),anchor.z))<160).sort((a,b)=>(a.d-(a.n.profile?22:0))-(b.d-(b.n.profile?22:0))).slice(0,6);const wanted=new Set(ranked.map(o=>o.n));let built=0;for(const n of nodes){if(n.profile&&n.detail){n.low.visible=false;continue;}if(wanted.has(n)){if(!n.detail&&built<1){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);built++;}if(n.detail){n.detail.visible=true;n.low.visible=false;}}else{n.low.visible=true;if(n.detail){n.detail.traverse(o=>{if(o.isInstancedMesh)o.dispose();});group.remove(n.detail);n.detail=null;}}}}
 function blocked(x,z){return nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&inside(n.p,x,z))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
