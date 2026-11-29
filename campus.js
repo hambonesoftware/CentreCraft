@@ -331,7 +331,7 @@ function buildSurveyShell(n){
   if(isRear&&L>5&&key==='bingham')box(mid,.05,Math.min(L*.78,13),.15,4.3,stone,2.0);
  }
  // Roof is fitted to the footprint, with quantized slopes and an actual exterior skin.
- const step=.25;rows(p,step,(l,r,z)=>{let start=l,last=-1;for(let x=l;x<=r+.001;x+=step){const y=Math.min(spec.roofRise,Math.floor(dist(p,x,z)*spec.roofPitch/v)*v);if(last<0){start=x;last=y;}if(y!==last){b.box((start+x-step)/2,h+last+.09,z,x-start,.30,step,spec.roof);start=x;last=y;}}b.box((start+r)/2,h+last+.09,z,r-start+step,.30,step,spec.roof);});
+ const step=.25;if(!measuredRoof(b,n))rows(p,step,(l,r,z)=>{let start=l,last=-1;for(let x=l;x<=r+.001;x+=step){const y=Math.min(spec.roofRise,Math.floor(dist(p,x,z)*spec.roofPitch/v)*v);if(last<0){start=x;last=y;}if(y!==last){b.box((start+x-step)/2,h+last+.09,z,x-start,.30,step,spec.roof);start=x;last=y;}}b.box((start+r)/2,h+last+.09,z,r-start+step,.30,step,spec.roof);});
  return b.finish(new THREE.Group(),true);
 }
 
@@ -339,21 +339,83 @@ function buildSurveyShell(n){
 // A measured first-return roof is a height-field proxy, not a facade survey.
 // Render its quantized raster as contiguous voxel strips. Keep curated geometry
 // intact until the discrepancy with the survey has been explicitly reviewed.
+function roofElevation(model,x,z){
+ const dx=x-model.center[0],dz=z-model.center[1],ax=model.axis[0],az=model.axis[1],hu=model.halfExtents[0],hv=model.halfExtents[1];
+ const u=dx*ax+dz*az,v=-dx*az+dz*ax;
+ let f=0;
+ switch(model.family){
+ case 'gable-long':f=Math.max(0,hv-Math.abs(v));break;
+ case 'gable-short':f=Math.max(0,hu-Math.abs(u));break;
+ case 'hip':f=Math.max(0,Math.min(hu-Math.abs(u),hv-Math.abs(v)));break;
+ case 'shed-long':f=Math.max(0,Math.min(hu*2,u+hu));break;
+ case 'shed-short':f=Math.max(0,Math.min(hv*2,v+hv));break;
+ }
+ return model.interceptElevationM+model.slope*f-model.datum;
+}
 function measuredRoof(b,n,solid=false){
  const g=n.evidence?.roofGrid;
  if(!g||!Array.isArray(g.runs)||!g.runs.length)return false;
- const step=g.step, color=n.roofColor||C.roof;
- for(const [j,i,len,zq] of g.runs){
-  const top=zq/4-(n.baseY||0);
-  if(!Number.isFinite(top)||top<1.5||top>48||len<=0)continue;
-  const x=g.x0+(i+(len-1)/2)*step,z=g.z0+j*step;
-  // At close range use a roof skin with a vertical voxel riser down to eave.
-  // At overview use solid strips so there are no visible gaps.
-  const bottom=Math.max(0,Math.min(n.height-.18,top-.25));
-  if(solid&&bottom>0)b.box(x,bottom/2,z,len*step,bottom,step,0xa16a55);
-  b.box(x,(bottom+top)/2,z,len*step,top-bottom,step,color);
+ const color=n.profile?.roofColor||n.roofColor||C.roof,base=n.baseY||0;
+ let built=0;
+ const strip=(x,z,w,d,top,angle=0)=>{
+  if(!Number.isFinite(top)||top<1.5||top>48||w<=0||d<=0)return;
+  const bottom=Math.max(0,Math.min(n.height-.18,top-.18));
+  if(solid&&bottom>0)b.box(x,bottom/2,z,w,bottom,d,0xa16a55,angle);
+  b.box(x,(bottom+top)/2,z,w,top-bottom,d,color,angle);built++;
+ };
+ const model=n.evidence.roofModel;
+ if(model&&n.p?.length>=4){
+  // Build in the roof's own axes, rather than a stair-stepped north/east grid.
+  // Detail uses 25 cm horizontal cells and 12.5 cm vertical terraces; no claim
+  // that the native LiDAR has this resolution.
+  const [ax,az]=model.axis,[cx,cz]=model.center,[hu,hv]=model.halfExtents;
+  const step=solid?.75:.25,quant=solid?.25:.125,ang=-Math.atan2(az,ax);
+  const nu=Math.ceil(2*hu/step),nv=Math.ceil(2*hv/step),du=2*hu/nu,dv=2*hv/nv;
+  if(nu*nv<=220000){
+   for(let j=0;j<nv;j++){
+    const v=-hv+(j+.5)*dv;
+    let first=-1,last=null;
+    const flush=i=>{if(first<0)return;const u=-hu+(first+i)*du/2,x=cx+ax*u-az*v,z=cz+az*u+ax*v;strip(x,z,(i-first)*du,dv,last,ang);first=-1;last=null;};
+    for(let i=0;i<nu;i++){
+     const u=-hu+(i+.5)*du,x=cx+ax*u-az*v,z=cz+az*u+ax*v;
+     if(!inside(n.p,x,z)){flush(i);continue;}
+     const h=Math.round((roofElevation(model,x,z)-base)/quant)*quant;
+     if(first<0){first=i;last=h;}else if(h!==last){flush(i);first=i;last=h;}
+    }
+    flush(nu);
+   }
+   if(built)return true;
+  }
  }
- return true;
+ // Complex roofs retain the measured raster. At detail distance subdivide
+ // its cells and interpolate only between observed, adjacent roof samples.
+ if(!solid&&n.p?.length>=4){
+  const samples=new Map();for(const [j,i,len,zq] of g.runs)for(let k=0;k<len;k++)samples.set(j+':'+(i+k),zq/4-base);
+  if(samples.size<=25000){
+   const step=g.step/2;
+   for(const [key,h] of samples){
+    const [j,i]=key.split(':').map(Number);
+    for(const dz of [-.25,.25])for(const dx of [-.25,.25]){
+     const x=g.x0+(i+dx)*g.step,z=g.z0+(j+dz)*g.step;if(!inside(n.p,x,z))continue;
+     const x1=samples.get(j+':'+(i+Math.sign(dx)))??h,z1=samples.get((j+Math.sign(dz))+':'+i)??h,c=samples.get((j+Math.sign(dz))+':'+(i+Math.sign(dx)))??h;
+     const interp=h*.5625+(x1+z1)*.1875+c*.0625;
+     strip(x,z,step,step,Math.round(interp*8)/8);
+    }
+   }
+   if(built)return true;
+  }
+ }
+ for(const [j,i,len,zq] of g.runs)strip(g.x0+(i+(len-1)/2)*g.step,g.z0+j*g.step,len*g.step,g.step,zq/4-base);
+ return built>0;
+}
+// Only accept a measured parametric roof for an existing photo-referenced
+// landmark when its type and dimensions agree with the curated architecture.
+// Towers, chimneys, pediments and dormers are still independent voxel assets.
+function compatibleLandmarkRoof(profile,record,baseY,datum){
+ const m=record?.roofModel;if(!profile||!m||!Number.isFinite(datum))return false;
+ const accepted={bingham:['hip'],young:['hip','flat','gable-long','gable-short'],breck:['hip','gable-long','gable-short'],carnegie:['hip'],norton:['flat'],crounse:['hip'],olin:['flat','hip','gable-long'],roush:['flat','hip']};
+ const eave=m.eaveElevationM-datum-baseY,rise=m.ridgeElevationM-m.eaveElevationM;
+ return (accepted[profile.key]||[]).includes(m.family)&&Math.abs(eave-profile.height)<=1.25&&rise<=5.5&&m.validationMedianM<=.30&&m.validationP90M<=.75;
 }
 
 function makeDetail(n){if(elevationSpecs[n.profile?.key])return buildSurveyShell(n);const b=batch(),p=n.p,h=n.height,random=rng(n.id),pick=()=>palette[Math.floor(random()*palette.length)];
@@ -516,7 +578,7 @@ if(f.kind!=='building'||p.length<4)continue;
 const fr=frame(p),{x,z}=fr;if(fr.w<1||fr.d<1)continue;const baseY=ground.foundation(p);ground.skirt(p,baseY);
 if(f===old&&oldBuilding){oldSite={x,z,baseY,angle:-fr.a,height:9,p,name:'Old Centre',estimated:true,match:t.name?'OSM name':'nearest historic coordinate'};const east=photoFront(p,{bearing:273.5675});let a=east?Math.atan2(east.nx,east.nz):-fr.a;if(Math.sin(a)<0)a+=Math.PI;oldSite.angle=a;oldBuilding.position.set(x,baseY,z);oldBuilding.rotation.y=a;oldBuilding.scale.set(Math.max(.65,Math.min(1.6,fr.w/30)),1,Math.max(.65,Math.min(1.6,fr.d/17)));group.add(oldBuilding);named.push(oldSite);continue;}
 const profile=assigned.get(f),photoEdge=profile?photoFront(p,profile):null;
-const tagHeight=number(t.height),levels=number(t['building:levels']);const house=['house','residential','detached','apartments'].includes(t.building);const record=evidence?.buildings?.[String(f.id)],roofRecord=(!profile&&record?.roofGrid)?record:null;const measuredHeight=roofRecord&&ground.data?roofRecord.eaveElevationM-ground.data.referenceElevation-baseY:null;const height=Math.min(40,Math.max(2.5,profile?profile.height:(Number.isFinite(measuredHeight)&&measuredHeight>2.2?measuredHeight:tagHeight||(levels?levels*3.3:house?6.5:9))));const colorSample=imagery?.buildings?.[String(f.id)]?.roofColorSample;const roofColor=!profile&&/^#[0-9a-f]{6}$/i.test(colorSample||'')?parseInt(colorSample.slice(1),16):null;
+const tagHeight=number(t.height),levels=number(t['building:levels']);const house=['house','residential','detached','apartments'].includes(t.building);const record=evidence?.buildings?.[String(f.id)],roofRecord=(record?.roofGrid&&(!profile||compatibleLandmarkRoof(profile,record,baseY,ground.data?.referenceElevation)))?record:null;const measuredHeight=roofRecord&&ground.data?roofRecord.eaveElevationM-ground.data.referenceElevation-baseY:null;const height=Math.min(40,Math.max(2.5,profile?(roofRecord&&Number.isFinite(measuredHeight)?measuredHeight:profile.height):(Number.isFinite(measuredHeight)&&measuredHeight>2.2?measuredHeight:tagHeight||(levels?levels*3.3:house?6.5:9))));const colorSample=imagery?.buildings?.[String(f.id)]?.roofColorSample;const roofColor=!profile&&/^#[0-9a-f]{6}$/i.test(colorSample||'')?parseInt(colorSample.slice(1),16):null;
 const pitched=profile?.roof==='flat'?false:!['flat','skillion'].includes(t['roof:shape'])&&(!!profile||house||Math.min(fr.w,fr.d)<22||!!t['roof:shape']);const roofRise=Math.min(4,Math.max(1.2,number(t['roof:height'])||Math.min(fr.w,fr.d)*.18));
 let entryEdge=1,best=0;for(let i=1;i<p.length;i++){const d=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(d>best){entryEdge=i;best=d;}}
 const n={id:f.id,p,x,z,baseY,height,pitched,roofRise,entryEdge,evidence:roofRecord,roofColor,estimated:!roofRecord&&!tagHeight,name:profile?.name||t.name||'',profile,photoEdge,angle:photoEdge?Math.atan2(photoEdge.nx,photoEdge.nz):0,detail:null};
@@ -534,7 +596,7 @@ if(oldSite&&oldBuilding){
  console.info('Restored Old Centre landscape:',oldSite.landscape.hedges.length,'hedge runs;',oldSite.landscape.trees.length,'mature trees;',oldSite.landscape.skipped.length,'conflicts or duplicates');
 }
 named.sort((a,b)=>a.name.localeCompare(b.name));ui.select.replaceChildren(new Option('Choose mapped landmark',''));named.forEach((n,i)=>ui.select.add(new Option((n.profile?'★ ':'')+n.name,String(i))));
-function focus(n,side=1){if(!n)return;const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);camera.position.set(n.x+Math.sin(a)*42*side+Math.cos(a)*12,(n.baseY||0)+19,n.z+Math.cos(a)*42*side-Math.sin(a)*12);controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'east-facing portico · restored hedges and landscaping (estimated) · '+(ground.data?'USGS terrain':'flat fallback'):elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · inferred dimensions and sides':n.evidence?'LiDAR-derived roof proxy · façade inferred':'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
+function focus(n,side=1){if(!n)return;const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);camera.position.set(n.x+Math.sin(a)*42*side+Math.cos(a)*12,(n.baseY||0)+19,n.z+Math.cos(a)*42*side-Math.sin(a)*12);controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'east-facing portico · restored hedges and landscaping (estimated) · '+(ground.data?'USGS terrain':'flat fallback'):elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · inferred dimensions and sides':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
 ui.select.onchange=()=>{if(ui.select.value!=='')focus(named[Number(ui.select.value)]);};
 let tick=0;function update(pos){if(++tick%15!==0)return;const anchor=pos||camera.position;const ranked=nodes.map(n=>({n,d:Math.hypot(n.x-anchor.x,n.z-anchor.z)})).filter(o=>o.d<95&&camera.position.y-ground.y(camera.position.x,camera.position.z)<95&&camera.position.distanceTo(new THREE.Vector3(anchor.x,ground.y(anchor.x,anchor.z),anchor.z))<160).sort((a,b)=>(a.d-(a.n.profile?22:0))-(b.d-(b.n.profile?22:0))).slice(0,6);const wanted=new Set(ranked.map(o=>o.n));let built=0;for(const n of nodes){if(n.profile&&n.detail){n.low.visible=false;continue;}if(wanted.has(n)){if(!n.detail&&built<1){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);built++;}if(n.detail){n.detail.visible=true;n.low.visible=false;}}else{n.low.visible=true;if(n.detail){n.detail.traverse(o=>{if(o.isInstancedMesh)o.dispose();});group.remove(n.detail);n.detail=null;}}}}
 function blocked(x,z){return nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&inside(n.p,x,z))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
