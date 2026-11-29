@@ -349,7 +349,8 @@ function measuredRoof(b,n,solid=false){
   const x=g.x0+(i+(len-1)/2)*step,z=g.z0+j*step;
   // At close range use a roof skin with a vertical voxel riser down to eave.
   // At overview use solid strips so there are no visible gaps.
-  const bottom=solid?0:Math.min(n.height-.18,top-.25);
+  const bottom=Math.max(0,Math.min(n.height-.18,top-.25));
+  if(solid&&bottom>0)b.box(x,bottom/2,z,len*step,bottom,step,0xa16a55);
   b.box(x,(bottom+top)/2,z,len*step,top-bottom,step,color);
  }
  return true;
