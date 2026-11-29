@@ -8,9 +8,9 @@ class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,restoreOldCentreLandscape,voxelHedge};';
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge};';
 globalThis.__mockThree=mock;
-const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
 for(const key of ['bingham','young','breck']){
  const profile=profiles.find(p=>p.key===key);
@@ -49,7 +49,7 @@ console.log('Old Centre audit:',JSON.stringify(audit));
 
 const inventory=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8'));
 assert.equal(inventory.buildingCount,data.features.filter(f=>f.kind==='building').length);
-let tested=0;
+let tested=0,fitted=0;const landmarkRoofs=[];
 for(const [id,rec] of Object.entries(inventory.buildings)){
  if(!rec.roofGrid)continue;
  const grid=rec.roofGrid;
@@ -57,11 +57,16 @@ for(const [id,rec] of Object.entries(inventory.buildings)){
  assert(rec.eaveM>=2.2&&rec.peakM>=rec.eaveM,'invalid height estimates '+id);
  const f=data.features.find(f=>String(f.id)===id&&f.kind==='building');assert(f);
  const baseY=Math.max(...f.points.map(([x,z])=>height(x,z)))+.06;
- const n={baseY,height:Math.max(2.5,rec.eaveElevationM-dem.referenceElevation-baseY),evidence:rec};
+ const n={baseY,p:f.points,height:Math.max(2.5,rec.eaveElevationM-dem.referenceElevation-baseY),evidence:rec};
  let roofCount=0;
  const collector={box(...args){assert(args.slice(0,6).every(Number.isFinite));assert(args.slice(3,6).every(x=>x>0));roofCount++;}};
  assert(measuredRoof(collector,n,true)&&roofCount>0,'empty measured roof '+id);
+ const roofModel=rec.roofModel;if(roofModel){assert(roofModel.validationMedianM<=.36&&roofModel.validationP90M<=.90);assert(roofModel.holdoutSamples>=4);assert(Math.abs(Math.hypot(...roofModel.axis)-1)<.001);assert(Number.isFinite(roofElevation(roofModel,...roofModel.center)));fitted++;}
+ if(profiles.some(p=>p.id===id)){const profile=profiles.find(p=>p.id===id);const accepted=compatibleLandmarkRoof(profile,rec,baseY,dem.referenceElevation);let detailCount=0;const detail={box(...args){assert(args.slice(0,6).every(Number.isFinite));assert(args.slice(3,6).every(x=>x>0));detailCount++;}};assert(measuredRoof(detail,n,false)&&detailCount>0);landmarkRoofs.push({name:profile.name,accepted,model:roofModel?.family||'complex',detailCount});}
  tested++;
 }
 assert.equal(tested,inventory.lidarRoofCount);
+assert.equal(fitted,inventory.fittedRoofCount);
+console.log('Validated roof models:',fitted,'landmark roof decisions:',JSON.stringify(landmarkRoofs));
+fs.writeFileSync('_site/roof-audit.json',JSON.stringify({fitted,complex:tested-fitted,unmeasured:inventory.buildingCount-tested,landmarks:landmarkRoofs},null,2));
 console.log('Validated campus-wide evidence:',inventory.buildingCount,'footprints;',tested,'LiDAR-derived roof grids');
