@@ -28,12 +28,13 @@ for w in root.findall("way"):
     if len(refs)<2 or any(r not in nodes for r in refs): continue
     closed=refs[0]==refs[-1]
     if closed and t.get("building") not in (None,"no"): kind="building"
+    elif t.get("barrier")=="hedge": kind="hedge"
     elif t.get("highway") in ("footway","path","pedestrian","steps","cycleway","corridor"): kind="path"
     elif t.get("highway") in ("primary","secondary","tertiary","residential","service","unclassified","living_street","trunk","primary_link","secondary_link","tertiary_link","track"): kind="road"
     elif closed and t.get("amenity")=="parking": kind="parking"
     elif closed and (t.get("leisure") in ("pitch","track","park") or t.get("landuse") in ("grass","recreation_ground") or t.get("natural")=="wood"): kind="green"
     else: continue
-    features.append({"id":w.get("id"),"kind":kind,"points":[nodes[r] for r in refs],"tags":{k:v for k,v in t.items() if k in ("name","building","building:levels","height","roof:shape","roof:height","highway","surface","leisure","sport","landuse","natural","amenity","width","est_width","lanes","sidewalk","sidewalk:left","sidewalk:right","footway","crossing","crossing:markings","area","bridge","tunnel","layer","incline","access","foot","wheelchair","kerb","step_count")}})
+    features.append({"id":w.get("id"),"kind":kind,"points":[nodes[r] for r in refs],"tags":{k:v for k,v in t.items() if k in ("name","building","building:levels","height","roof:shape","roof:height","highway","surface","leisure","sport","landuse","natural","amenity","width","est_width","lanes","sidewalk","sidewalk:left","sidewalk:right","footway","crossing","crossing:markings","area","bridge","tunnel","layer","incline","access","foot","wheelchair","kerb","step_count","barrier")}})
 for n in root.findall("node"):
     t=tags(n)
     if t.get("natural")=="tree": features.append({"id":n.get("id"),"kind":"tree","points":[nodes[n.get("id")]],"tags":{}})
