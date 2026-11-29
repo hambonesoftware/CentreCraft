@@ -78,7 +78,72 @@ def polygon_mask(p):
     coords=[(lon+x/sx,lat-z/111132) for x,z in p]
     mask=geometry_mask([{"type":"Polygon","coordinates":[coords]}],out_shape=(j1-j0,i1-i0),transform=a,invert=True)
     return i0,i1,j0,j1,mask
-records={}; measured=0
+# Robust roof-family fitting. Hold out every fifth interior sample to test
+# predictive error independently of the fitted coefficients.
+def fit_roof(p,mask,support,surface,i0,j0,valid):
+    j,i=np.where(valid)
+    if len(i)<20:return None
+    xy=np.column_stack((x0+(i0+i)*step,z0+(j0+j)*step))
+    y=surface[j,i].astype(float)
+    pp=np.asarray(p,float)
+    edges=np.diff(pp,axis=0)
+    a=edges[np.argmax(np.linalg.norm(edges,axis=1))]
+    a=a/np.linalg.norm(a)
+    b=np.array([-a[1],a[0]])
+    u=pp@a;v=pp@b
+    center=a*(u.min()+u.max())/2+b*(v.min()+v.max())/2
+    hu=(u.max()-u.min())/2;hv=(v.max()-v.min())/2
+    if min(hu,hv)<1:return None
+    # Rectangle-family models are only appropriate for near-rectangular plans.
+    rectangularity=mask.sum()*step*step/max(1,4*hu*hv)
+    if rectangularity<.80:return None
+    U=(xy-center)@a;V=(xy-center)@b
+    predictors={"flat":np.zeros_like(U),"gable-long":np.maximum(0,hv-np.abs(V)),
+                "gable-short":np.maximum(0,hu-np.abs(U)),
+                "hip":np.maximum(0,np.minimum(hu-np.abs(U),hv-np.abs(V))),
+                "shed-long":U+hu,"shed-short":V+hv}
+    test=(i*7+j*11)%5==0
+    if test.sum()<4 or (~test).sum()<12:return None
+    results=[]
+    for kind,f in predictors.items():
+        X=np.column_stack((np.ones(len(f)),f))
+        if kind=="flat":coef=np.array([np.median(y[~test]),0.])
+        else:
+            train=~test
+            for _ in range(4):
+                if train.sum()<10:break
+                coef=np.linalg.lstsq(X[train],y[train],rcond=None)[0]
+                residual=np.abs(y-X@coef)
+                train=(~test)&(residual<=max(.30,2.5*np.median(residual[~test])))
+            slope=float(coef[1])
+            if abs(slope)<.10 or abs(slope)>1.5 or (kind.startswith(("gable","hip")) and slope<0):continue
+        err=np.abs(y[test]-X[test]@coef)
+        med=float(np.median(err));p90=float(np.quantile(err,.90))
+        if med>.36 or p90>.90:continue
+        # Prefer a flat family when the extra complexity brings little benefit.
+        score=med+.35*p90+(.055 if kind!="flat" else 0)
+        results.append((score,kind,coef,med,p90))
+    if not results:return None
+    _,kind,coef,med,p90=min(results,key=lambda a:a[0])
+    lo=float(coef[0]);slope=float(coef[1])
+    extent={"flat":0,"gable-long":hv,"gable-short":hu,"hip":min(hu,hv),"shed-long":2*hu,"shed-short":2*hv}[kind]
+    hi=lo+slope*extent
+    return {"family":kind,"center":center.tolist(),"axis":a.tolist(),"halfExtents":[float(hu),float(hv)],"interceptElevationM":lo,"slope":slope,"eaveElevationM":min(lo,hi),"ridgeElevationM":max(lo,hi),"validationMedianM":round(med,3),"validationP90M":round(p90,3),"holdoutSamples":int(test.sum()),"pitchDegrees":round(math.degrees(math.atan(abs(slope))),1)}
+
+def model_height(model,x,z):
+    dx=x-model["center"][0];dz=z-model["center"][1]
+    ax,az=model["axis"];hu,hv=model["halfExtents"]
+    u=dx*ax+dz*az;v=-dx*az+dz*ax
+    kind=model["family"]
+    if kind=="flat":f=np.zeros_like(u)
+    elif kind=="gable-long":f=np.maximum(0,hv-np.abs(v))
+    elif kind=="gable-short":f=np.maximum(0,hu-np.abs(u))
+    elif kind=="hip":f=np.maximum(0,np.minimum(hu-np.abs(u),hv-np.abs(v)))
+    elif kind=="shed-long":f=np.clip(u+hu,0,2*hu)
+    else:f=np.clip(v+hv,0,2*hv)
+    return model["interceptElevationM"]+model["slope"]*f
+
+records={}; measured=0; fitted=0
 for f in data["features"]:
     if f["kind"]!="building":continue
     id=str(f["id"]);p=f["points"];t=f.get("tags",{});r={"name":t.get("name") or "OSM "+id,"footprintSource":"OpenStreetMap","facadeStatus":"unverified","heightStatus":"estimated","roofStatus":"estimated","roofGrid":None}
@@ -108,6 +173,17 @@ for f in data["features"]:
     _,nearest=distance_transform_edt(~support,return_indices=True)
     filled=filtered[tuple(nearest)]
     filled=np.clip(filled,low-.5,high+.5)
+    model=fit_roof(p,mask,support,surface,i0,j0,valid)
+    if model is not None:
+        # Reject unsafe extrapolation at the roof edge; keep the measured proxy.
+        lo2=model['eaveElevationM']-base_y;hi2=model['ridgeElevationM']-base_y
+        if not (2.2<=lo2<=35 and lo2<=hi2<=45 and hi2-lo2<=12):model=None
+    if model is not None:
+        xx,zz=np.meshgrid(x0+(i0+np.arange(mask.shape[1]))*step,z0+(j0+np.arange(mask.shape[0]))*step)
+        filled=model_height(model,xx,zz)
+        low=model['eaveElevationM'];high=model['ridgeElevationM'];eave=low-base_y;peak=high-base_y
+        model['datum']=old['referenceElevation']
+        fitted+=1
     # Store row runs: x index, length, absolute roof offset in quarter-meters.
     roof=[]
     for j in range(mask.shape[0]):
@@ -118,12 +194,17 @@ for f in data["features"]:
             while i<mask.shape[1] and mask[j,i] and int(round((float(filled[j,i])-old["referenceElevation"])*4))==zq:i+=1
             roof.append([j,k,i-k,zq])
     if len(roof)>12000:continue
-    r.update({"heightStatus":"LiDAR-derived surface estimate","roofStatus":"first-return proxy; edge cells interpolated","eaveM":round(eave,2),"peakM":round(peak,2),"eaveElevationM":round(float(low),2),"peakElevationM":round(float(high),2),"sampleCount":int(valid.sum()),"interiorCoverage":round(float(valid.sum()/inner.sum()),3),"roofGrid":{"x0":x0+i0*step,"z0":z0+j0*step,"step":step,"datum":old["referenceElevation"],"runs":roof}})
+    r.update({"heightStatus":"LiDAR-derived surface estimate","roofStatus":"validated parametric "+model["family"]+" fit" if model else "complex first-return proxy; edge cells interpolated","roofModel":model,"eaveM":round(eave,2),"peakM":round(peak,2),"eaveElevationM":round(float(low),2),"peakElevationM":round(float(high),2),"sampleCount":int(valid.sum()),"interiorCoverage":round(float(valid.sum()/inner.sum()),3),"roofGrid":{"x0":x0+i0*step,"z0":z0+j0*step,"step":step,"datum":old["referenceElevation"],"runs":roof}})
     measured+=1
 # Add provenance without implying that this has surveyed facades.
 curated={"862174546","843198953","843198108","843198114","843198109","338924391","338925810","843198115","338924410"}
 for id in curated:
     if id in records:records[id]["facadeStatus"]="photo-referenced; dimensions and some elevations inferred"
-inventory={"schema":2,"generated":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sources":{"dem":dem_url,"dsm":dsm_url,"osm":data["source"],"usgs":old["source"]},"terrainSpacingM":1 if dem is not None else old["spacingM"],"buildingCount":len(records),"lidarRoofCount":measured,"errors":errors,"buildings":records}
+inventory={"schema":2,"generated":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sources":{"dem":dem_url,"dsm":dsm_url,"osm":data["source"],"usgs":old["source"]},"terrainSpacingM":1 if dem is not None else old["spacingM"],"buildingCount":len(records),"lidarRoofCount":measured,"fittedRoofCount":fitted,"errors":errors,"buildings":records}
 (out/"building-evidence.json").write_text(json.dumps(inventory,separators=(",",":")))
-print("CentreCraft evidence:",len(records),"mapped buildings;",measured,"accepted LiDAR-derived roof proxies; terrain",inventory["terrainSpacingM"],"m")
+print("CentreCraft evidence:",len(records),"mapped buildings;",measured,"accepted LiDAR-derived roof proxies;",fitted,"validated roof family fits; terrain",inventory["terrainSpacingM"],"m")
+from collections import Counter
+print("Roof family audit:",json.dumps(dict(Counter(r["roofModel"]["family"] if r.get("roofModel") else "complex" if r.get("roofGrid") else "unmeasured" for r in records.values()))))
+for id in curated:
+    r=records.get(id,{})
+    print("Landmark roof audit:",r.get("name"),json.dumps({k:r.get(k) for k in ("eaveM","peakM","roofModel","roofStatus")}))
