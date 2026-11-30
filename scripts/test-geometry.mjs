@@ -8,9 +8,9 @@ class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge};';
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge};';
 globalThis.__mockThree=mock;
-const {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
 for(const key of ['bingham','young','breck']){
  const profile=profiles.find(p=>p.key===key);
@@ -58,6 +58,24 @@ assert(olin.olinAudit.brickVoxels>1000,'Olin masonry missing');
 const olinAudit={...olin.olinAudit,instances:count,wallHeightM:olin.height,roofAccepted:olinAccepted,eaveM:olinEvidence?.eaveM,peakM:olinEvidence?.peakM};
 fs.writeFileSync('_site/olin-audit.json',JSON.stringify(olinAudit,null,2));
 console.log('Olin Hall reconstruction audit:',JSON.stringify(olinAudit));
+const expandedAudit=[];
+for(const key of ['pearl','northside','nevin','sutcliffe']){
+ const profile=profiles.find(p=>p.key===key),f=data.features.find(f=>String(f.id)===profile.id&&f.kind==='building');assert(f,key+' footprint missing');
+ const edge=photoFront(f.points,profile);assert(edge,key+' facade missing');
+ const baseY=Math.max(...f.points.map(([x,z])=>height(x,z)))+.06;
+ const rec=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8')).buildings[profile.id];
+ const accepted=compatibleLandmarkRoof(profile,rec,baseY,dem.referenceElevation);
+ const n={id:profile.id,p:f.points,profile,photoEdge:edge,baseY,groundHeight:height,evidence:accepted?rec:null,height:accepted?Math.max(2.5,rec.eaveElevationM-dem.referenceElevation-baseY):profile.height};
+ count=0;buildExpandedLandmark(n);
+ assert(count>1000&&count<500000,key+' voxel budget '+count);
+ assert(n.expandedAudit.entrance&&n.expandedAudit.windowOpenings>0&&n.expandedAudit.brickVoxels>1000,key+' masonry/entrance missing');
+ if(key==='pearl'||key==='northside')assert(n.expandedAudit.tower,key+' tower missing');
+ if(key==='pearl'||key==='sutcliffe')assert(n.expandedAudit.oculus,key+' circular window missing');
+ if(key==='nevin')assert.equal(n.expandedAudit.porchColumns,4);
+ expandedAudit.push({name:profile.name,...n.expandedAudit,instances:count,heightM:n.height,roofAccepted:accepted});
+}
+fs.writeFileSync('_site/expanded-landmarks-audit.json',JSON.stringify(expandedAudit,null,2));
+console.log('Expanded landmark audit:',JSON.stringify(expandedAudit));
 const elevation=site.lawnProfile.map(p=>({distanceM:p.distance,elevationM:Math.round((p.relativeY+dem.referenceElevation)*100)/100}));
 const audit={orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source,landscape:{hedgeRuns:restored.hedges.length,matureTrees:restored.trees.length,skippedTrees:restored.skipped.length,mappedHedges:features('hedge').length,source:restored.source}};
 fs.writeFileSync('_site/old-centre-audit.json',JSON.stringify(audit,null,2));
