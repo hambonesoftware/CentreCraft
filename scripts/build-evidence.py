@@ -197,7 +197,7 @@ for f in data["features"]:
     r.update({"heightStatus":"LiDAR-derived surface estimate","roofStatus":"validated parametric "+model["family"]+" fit" if model else "complex first-return proxy; edge cells interpolated","roofModel":model,"eaveM":round(eave,2),"peakM":round(peak,2),"eaveElevationM":round(float(low),2),"peakElevationM":round(float(high),2),"sampleCount":int(valid.sum()),"interiorCoverage":round(float(valid.sum()/inner.sum()),3),"roofGrid":{"x0":x0+i0*step,"z0":z0+j0*step,"step":step,"datum":old["referenceElevation"],"runs":roof}})
     measured+=1
 # Add provenance without implying that this has surveyed facades.
-curated={"862174546","843198953","843198108","843198114","843198109","338924391","338925810","843198115","338924410"}
+curated={"843198944","862174542","843198113","339750625","862174546","843198953","843198108","843198114","843198109","338924391","338925810","843198115","338924410"}
 for id in curated:
     if id in records:records[id]["facadeStatus"]="photo-referenced; dimensions and some elevations inferred"
 inventory={"schema":2,"generated":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sources":{"dem":dem_url,"dsm":dsm_url,"osm":data["source"],"usgs":old["source"]},"terrainSpacingM":1 if dem is not None else old["spacingM"],"buildingCount":len(records),"lidarRoofCount":measured,"fittedRoofCount":fitted,"errors":errors,"buildings":records}
