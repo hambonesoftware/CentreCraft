@@ -89,7 +89,7 @@ const olinAudit={...olin.olinAudit,instances:count,wallHeightM:olin.height,roofA
 fs.writeFileSync('_site/olin-audit.json',JSON.stringify(olinAudit,null,2));
 console.log('Olin Hall reconstruction audit:',JSON.stringify(olinAudit));
 const expandedAudit=[];
-for(const key of ['pearl','northside','nevin','sutcliffe']){
+for(const key of ['pearl','northside','nevin','sutcliffe','cooper','lamotte','stevenson','caldwell','cheek','yerkes']){
  const profile=profiles.find(p=>p.key===key),f=data.features.find(f=>String(f.id)===profile.id&&f.kind==='building');assert(f,key+' footprint missing');
  const edge=photoFront(f.points,profile);assert(edge,key+' facade missing');
  const baseY=Math.max(...f.points.map(([x,z])=>height(x,z)))+.06;
@@ -102,9 +102,24 @@ for(const key of ['pearl','northside','nevin','sutcliffe']){
  if(key==='pearl'||key==='northside')assert(n.expandedAudit.tower,key+' tower missing');
  if(key==='pearl'||key==='sutcliffe')assert(n.expandedAudit.oculus,key+' circular window missing');
  if(key==='nevin')assert.equal(n.expandedAudit.porchColumns,4);
+ if(profile.doors){
+   const a=n.expandedAudit;
+   assert(accepted&&a.roofRuns===(key==='nevin'?2:1),key+' missing measured roof');
+   assert.equal(a.doors.length,profile.doors.length,key+' entrance count');
+   for(const [x,z] of a.doors){
+     assert(profile.doors.some(([u,v])=>Math.hypot(x-u,z-v)<.2),key+' door position');
+     const distance=Math.min(...features('path').flatMap(f=>f.points.map(([u,v])=>Math.hypot(x-u,z-v))));
+     const shortWalk=key==='lamotte'&&x<-105&&z<140;
+     assert(distance<(shortWalk?4.6:.7),key+' disconnected path');
+   }
+   assert.equal(a.porchColumns,key==='nevin'?4:a.doors.length*2);
+   assert.equal(a.gables,key==='nevin'?0:a.doors.length);
+   assert(a.windowOpenings>=40&&a.windowOpenings<185);
+ }
  expandedAudit.push({name:profile.name,...n.expandedAudit,instances:count,heightM:n.height,roofAccepted:accepted});
 }
 fs.writeFileSync('_site/expanded-landmarks-audit.json',JSON.stringify(expandedAudit,null,2));
+fs.writeFileSync('_site/residence-audit.json',JSON.stringify(expandedAudit.filter(r=>r.doors),null,2));
 console.log('Expanded landmark audit:',JSON.stringify(expandedAudit));
 const elevation=site.lawnProfile.map(p=>({distanceM:p.distance,elevationM:Math.round((p.relativeY+dem.referenceElevation)*100)/100}));
 const audit={model:{widthM:site.width,depthM:site.depth,estimatedEaveM:old.eave,estimatedRidgeM:old.peak,

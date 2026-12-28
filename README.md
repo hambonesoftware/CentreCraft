@@ -41,3 +41,19 @@ python -m http.server 8000 --bind 127.0.0.1 --directory _site
 Visit http://127.0.0.1:8000/ for the model. Serving the source directory without geographic assets loads the standalone Old Centre fallback. For a full data refresh and the separate imagery surveys, follow .github/workflows/pages.yml. A push to main runs the geometry checks and deploys the generated _site directory through GitHub Actions.
 
 The tests check the orientation and extents of Old Centre, support for the roof estimates, column counts on each facade, finite positive geometry, opening clearance, glass setback, the east lawn and other landmarks. Inspect the exterior from both sides after changing the geometry. The checks cannot validate every detail against the real building.
+
+## Old Quad and the northern residences
+
+[Old Quad overview](https://hambonesoftware.github.io/CentreCraft/?hall=quad) · [Nevin](https://hambonesoftware.github.io/CentreCraft/?hall=nevin) · [Acheson-Caldwell](https://hambonesoftware.github.io/CentreCraft/?hall=caldwell) · [Geometry audit](https://hambonesoftware.github.io/CentreCraft/residence-audit.json)
+
+Choose Old Quad or Caldwell, or pick another hall in Info. Walk starts near a selected entrance or in the quad. Direct links accept quad, nevin, cooper, lamotte, stevenson, caldwell, cheek and yerkes as hall values.
+
+| Group | Modeled features | Sources and estimates |
+| --- | --- | --- |
+| Nevin | L-shaped roof, four porch columns, balustrade, transom and basement glazing | [Centre residence photos](https://www.centre.edu/life/housing-dining/residence-halls) and footprint geometry |
+| Cooper-Ganfield, LaMotte-Tyler, Stevenson-Vinson | Individually oriented brick shells with hipped roofs, end chimneys, pediments and entrance steps | [Quad photograph](https://www.centre.edu/sites/default/files/styles/editor_full/public/2022-09/1200x800_quad.jpg?itok=JRDYM1tW) supports a shared exterior style. Individual bays are inferred. |
+| Acheson-Caldwell, Cheek-Evans, Yerkes | Paired sashes, pale panels between floors, paired entrance porches, gable vents and side rails | College exterior photos and Kentucky overhead images. The Yerkes photograph shows the entry. Its other elevations use inferred details. |
+
+The residence profiles in campus.js store local entrance anchors and footprint IDs. Entrance estimates use path connections in OpenStreetMap and the overhead images linked from Info. The northwestern LaMotte walk has an inferred final link of about four metres. The model uses LiDAR estimates for eaves and peaks. Roof slopes, openings, vestibules, masonry and planting remain approximate. Porch shapes, minor roof equipment and window counts have not been field verified. This release covers exteriors only.
+
+The geometry checks validate the seven hall generators, mapped entrance relationships, column counts, roof evidence, and the two wings at Nevin. Default shells for other buildings are still simplified.
