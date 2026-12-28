@@ -20,7 +20,7 @@ jobs:
         run: |
           test -s index.html
           mkdir -p _site
-          cp index.html campus.js old-centre.mjs survey.html evidence.html _site/
+          cp index.html campus.js old-centre.mjs grounds.mjs sports.mjs survey.html evidence.html _site/
           touch _site/.nojekyll
       - name: Validate JavaScript modules
         run: |
@@ -41,6 +41,8 @@ jobs:
         run: python3 scripts/build-evidence.py _site
       - name: Test landmark voxel geometry and east lawn profile
         run: node scripts/test-geometry.mjs _site/campus-data.json
+      - name: Test expanded facilities and athletics geometry
+        run: node scripts/test-grounds.mjs _site
       - name: Acquire open aerial and street-level imagery
         continue-on-error: true
         timeout-minutes: 8

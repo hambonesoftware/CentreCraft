@@ -905,14 +905,31 @@ return b.finish(new THREE.Group(),true);}
 async function groundModel(group){
  let d=null;try{const res=await fetch('./terrain.json');if(!res.ok)throw Error('no terrain grid');const a=await res.json();if(a.nx<2||a.nz<2||a.offsetCm.length!==a.nx*a.nz||!a.offsetCm.every(Number.isFinite))throw Error('invalid elevation grid');d=a;}catch(e){console.warn('Terrain unavailable; explicit flat fallback',e);}
  function y(x,z){if(!d)return 0;const u=THREE.MathUtils.clamp((x-d.x0)/d.dx,0,d.nx-1),v=THREE.MathUtils.clamp((z-d.z0)/d.dz,0,d.nz-1);const i=Math.min(d.nx-2,Math.floor(u)),j=Math.min(d.nz-2,Math.floor(v)),a=u-i,b=v-j,k=j*d.nx+i,arr=d.offsetCm;return ((arr[k]*(1-a)+arr[k+1]*a)*(1-b)+(arr[k+d.nx]*(1-a)+arr[k+d.nx+1]*a)*b)/100;}
- function mesh(vertices,indices,color){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));if(indices)g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,mat(color));m.receiveShadow=true;m.material.side=THREE.DoubleSide;group.add(m);return m;}
+ // Combine field paint and venue paving by material, including indexed ribbons.
+ let paint=null;
+ function paintedSurfaces(generate){
+   paint=new Map();
+   const result=generate(),layers=paint;
+   paint=null;
+   for(const [color,vertices] of layers)mesh(vertices,null,color);
+   return result;
+ }
+ function mesh(vertices,indices,color){
+   if(paint){
+     if(!paint.has(color))paint.set(color,[]);
+     const target=paint.get(color);
+     if(indices)for(const i of indices)target.push(vertices[3*i],vertices[3*i+1],vertices[3*i+2]);
+     else for(const v of vertices)target.push(v);
+     return;
+   }
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));if(indices)g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,mat(color));m.receiveShadow=true;m.material.side=THREE.DoubleSide;group.add(m);return m;}
  if(d){const tile=64;for(let z0=0;z0<d.nz-1;z0+=tile)for(let x0=0;x0<d.nx-1;x0+=tile){const w=Math.min(tile,d.nx-1-x0)+1,h=Math.min(tile,d.nz-1-z0)+1,vertices=new Float32Array(w*h*3),idx=new Uint16Array((w-1)*(h-1)*6);let v=0,k=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){vertices[v++]=d.x0+(x0+i)*d.dx;vertices[v++]=d.offsetCm[(z0+j)*d.nx+x0+i]/100-.045;vertices[v++]=d.z0+(z0+j)*d.dz;}for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i;idx[k++]=a;idx[k++]=a+w;idx[k++]=a+1;idx[k++]=a+1;idx[k++]=a+w;idx[k++]=a+w+1;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(vertices,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,mat(C.grass));m.receiveShadow=true;group.add(m);}}
- else {const m=new THREE.Mesh(new THREE.BoxGeometry(1120,1.2,1180),mat(C.grass));m.position.y=-.65;m.receiveShadow=true;group.add(m);}
+ else {const m=new THREE.Mesh(new THREE.BoxGeometry(1120,1.2,1480),mat(C.grass));m.position.y=-.65;m.receiveShadow=true;group.add(m);}
  function surface(p,offset,color){const coords=p.map(([x,z])=>new THREE.Vector2(x,z));if(coords.length>2&&coords[0].equals(coords.at(-1)))coords.pop();if(coords.length<3)return;const triangles=THREE.ShapeUtils.triangulateShape(coords,[]),verts=[];function subdiv(a,b,c,depth=0){const ab=a.distanceTo(b),bc=b.distanceTo(c),ca=c.distanceTo(a);if(Math.max(ab,bc,ca)>5&&depth<13){if(ab>=bc&&ab>=ca){const m=a.clone().add(b).multiplyScalar(.5);subdiv(a,m,c,depth+1);subdiv(m,b,c,depth+1);}else if(bc>=ca){const m=b.clone().add(c).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(a,m,c,depth+1);}else{const m=c.clone().add(a).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(m,b,c,depth+1);}return;}for(const q of [a,b,c])verts.push(q.x,y(q.x,q.y)+offset,q.y);}for(const t of triangles)subdiv(...t.map(i=>coords[i]));if(verts.length)mesh(verts,null,color);}
  function ribbon(p,width,offset,color){if(p.length<2)return;const points=[];for(let i=1;i<p.length;i++){const [x,z]=p[i-1],[a,b]=p[i],len=Math.hypot(a-x,b-z);if(len<.01)continue;const n=Math.ceil(len/1.5);for(let j=0;j<n;j++)points.push([x+(a-x)*j/n,z+(b-z)*j/n]);}points.push(p.at(-1));if(points.length<2)return;const v=[],idx=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;for(const sign of [-1,1]){const x=points[i][0]-dz/l*width/2*sign,z=points[i][1]+dx/l*width/2*sign;v.push(x,y(x,z)+offset,z);}if(i){const k=i*2;idx.push(k-2,k-1,k,k,k-1,k+1);}}mesh(v,idx,color);}
  function foundation(p){if(!d)return 0;const heights=[];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let j=0;j<=n;j++)heights.push(y(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n));}return Math.max(...heights)+.06;}
  function skirt(p,top){if(!d)return;const v=[];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,u=a[0]+(b[0]-a[0])*(j+1)/n,w=a[1]+(b[1]-a[1])*(j+1)/n;const ya=y(x,z)-.12,yb=y(u,w)-.12;v.push(x,ya,z,u,yb,w,u,top,w,x,ya,z,u,top,w,x,top,z);}}if(v.length)mesh(v,null,0xaaa18e);}
- return {y,surface,ribbon,foundation,skirt,data:d};
+ return {y,paintedSurfaces,surface,ribbon,foundation,skirt,data:d};
 }
 function mappedWidth(t,kind){const raw=t.width||t.est_width||'',m=String(raw).match(/^\s*(\d+(?:\.\d+)?)\s*(m|ft|feet|')?\s*$/i);if(m){const w=Number(m[1])*((m[2]&&m[2]!=='m')?.3048:1);if(w>=.4&&w<=30)return w;}if(kind==='path')return t.highway==='steps'?1.7:t.highway==='cycleway'?2.5:t.highway==='pedestrian'?3:1.8;const lanes=Number(t.lanes);if(lanes>=1&&lanes<=8)return lanes*3.1;return {trunk:10,primary:9,secondary:8,tertiary:7,residential:6,service:3.5,track:3}[t.highway]||5;}
 function pathColor(t){if(t.surface==='brick'||t.surface==='paving_stones'||t.surface==='sett')return 0xb49176;if(t.surface==='asphalt')return 0x8a9091;if(t.surface==='concrete'||t.footway==='sidewalk')return 0xc4c2b7;if(['grass','dirt','ground','gravel'].includes(t.surface))return 0xb2a080;return C.path;}
@@ -1052,7 +1069,33 @@ function assembleOldCentre(site,model,ground,record){
  model.userData.rebuild(options);
  site.height=model.userData.audit.peak;
 }
-export async function loadCampus(scene,camera,controls,ui,oldBuilding){
+// Running bond in metres. Fade fine mortar joints as their projected size falls
+// below a pixel. One material covers all the wall pieces of each brick colour.
+function masonryFinish(group){
+ const brick=new Set([0x944e3c,0xa65942,0x995642,0xae6149,0x915041,0x95533e]);
+ for(const m of group.children){
+   if(!brick.has(m.material.color.getHex()))continue;
+   m.material=m.material.clone();
+   m.material.onBeforeCompile=shader=>{
+     shader.vertexShader='varying vec3 campusPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+       campusPosition=(instanceMatrix*vec4(transformed,1.)).xyz;`);
+     shader.fragmentShader='varying vec3 campusPosition;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+       vec2 courses=vec2((campusPosition.x+campusPosition.z)/.325,campusPosition.y/.119);
+       vec2 footprint=max(fwidth(courses),vec2(.001));
+       courses.x+=.5*mod(floor(courses.y),2.);
+       vec2 edge=abs(fract(courses)-.5);
+       vec2 seam=smoothstep(vec2(.48,.445)-.48*footprint,vec2(.48,.445)+.48*footprint,edge);
+       vec2 cell=mod(floor(courses),137.);
+       float shade=fract(sin(dot(cell,vec2(12.9898,78.233)))*4313.41);
+       float coverage=1.-smoothstep(.19,1.3,max(footprint.x,footprint.y));
+       vec3 brickColor=diffuseColor.rgb*(.82+.36*shade);
+       vec3 joint=mix(brickColor,vec3(.41,.32,.26),.53*max(seam.x,seam.y));
+       diffuseColor.rgb=mix(diffuseColor.rgb,joint,coverage);`);
+   };
+ }
+}
+
+export async function loadCampus(scene,camera,controls,ui,oldBuilding,grounds){
 const response=await fetch('./campus-data.json');if(!response.ok)throw Error('Campus map unavailable');const data=await response.json();if(!data.features?.length)throw Error('Campus map empty');
 const group=new THREE.Group();scene.add(group);const ground=await groundModel(group);const base=batch(),trees=batch();let evidence=null,imagery=null;try{const r=await fetch('./building-evidence.json');if(r.ok)evidence=await r.json();}catch(e){console.warn('Building evidence unavailable',e);}try{const r=await fetch('./imagery-survey.json');if(r.ok)imagery=await r.json();}catch(e){console.warn('Aerial colors unavailable',e);}
 function polygon(p,y,color){ground.surface(p,y,color);}
@@ -1068,10 +1111,20 @@ const [lat,lon]=data.origin;const hx=(-84.781667-lon)*111320*Math.cos(lat*Math.P
 let old=buildings.find(f=>/^old centre( hall)?$/i.test(f.tags?.name||''));
 if(!old){old=buildings.map(f=>({f,c:frame(f.points)})).filter(o=>o.c.w>=18&&o.c.d>=8&&o.c.w<55&&o.c.d<40).sort((a,b)=>Math.hypot(a.c.x-hx,a.c.z-hz)-Math.hypot(b.c.x-hx,b.c.z-hz))[0]?.f;if(old){const q=frame(old.points);if(Math.hypot(q.x-hx,q.z-hz)>65)old=null;}}
 const nodes=[],named=[];let oldSite=null;
+const newBlocks=batch(),district=new THREE.Group();
+district.name='Residences, campus facilities and athletics';
+const additions=ground.paintedSurfaces(()=>grounds.buildCampus({
+ data,ground,b:newBlocks,evidence,frame,inside,photoFront,residenceOutline,dist
+}));
+const planting=grounds.plantCanopy({data,evidence,ground,b:newBlocks,...additions,inside,dist,rng,mappedWidth});
+console.info('Estimated canopy after clearance checks:',planting.length);
+newBlocks.finish(district,true);masonryFinish(district);group.add(district);
+named.push(...additions.sites);
+console.info('Campus expansion', additions.built.length, 'mapped buildings,', additions.sites.length, 'viewpoints');
 const assigned=new Map();
 for(const profile of profiles){const exact=buildings.find(f=>f!==old&&String(f.id)===String(profile.id));const namedCandidates=exact?[exact]:buildings.filter(f=>f!==old&&profile.match?.test(f.tags?.name||''));if(namedCandidates.length){namedCandidates.sort((a,b)=>{const x=frame(a.points),y=frame(b.points);return y.w*y.d-x.w*x.d;});assigned.set(namedCandidates[0],profile);}}
 console.info('Photo-reference matches',Array.from(assigned.entries()).map(([f,p])=>[f.id,p.name]));
-for(const f of data.features){const p=f.points,t=f.tags||{};if(!p?.length)continue;
+for(const f of data.features){const p=f.points,t=f.tags||{};if(!p?.length||additions.skipIds.has(String(f.id)))continue;
 if(f.kind==='road'||f.kind==='path'){if(t.tunnel==='yes'||Number(t.layer)<0||t.highway==='corridor')continue;const w=mappedWidth(t,f.kind);if(t.area==='yes'&&p.length>3){polygon(p,.055,pathColor(t));continue;}if(f.kind==='path'){road(p,w,.065,pathColor(t));if(t.footway==='crossing'&&t.crossing!=='unmarked'){for(let j=1;j<p.length;j++){const a=p[j-1],b=p[j],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let u=.15;u<len;u+=.65){const v=Math.min(len,u+.25);road([[a[0]+(b[0]-a[0])*u/len,a[1]+(b[1]-a[1])*u/len],[a[0]+(b[0]-a[0])*v/len,a[1]+(b[1]-a[1])*v/len]],w,.09,0xf0eee4);}}}}else{road(p,w,.025,C.road);const sw=t.sidewalk||'';if(['both','left'].includes(sw)||t['sidewalk:left']==='yes')inferredSidewalk(p,w,-1);if(['both','right'].includes(sw)||t['sidewalk:right']==='yes')inferredSidewalk(p,w,1);}continue;}
 if(f.kind==='crossing'){continue;}
 if(f.kind==='hedge'){voxelHedge(trees,ground,p,Math.min(3,number(t.width)||.85),Math.min(4,number(t.height)||1),f.id);continue;}
@@ -1108,7 +1161,26 @@ if(oldSite&&oldBuilding){
 }
 named.sort((a,b)=>a.name.localeCompare(b.name));ui.select.replaceChildren(new Option('Choose mapped landmark',''));named.forEach((n,i)=>ui.select.add(new Option((n.profile?'★ ':'')+n.name,String(i))));
 let walkPoint=null;
-function focus(n,side=1,straight=false){if(!n)return;walkPoint=null;const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);const range=n===oldSite?Math.max(46,56/camera.aspect):42;
+function focus(n,side=1,straight=false){if(!n)return;walkPoint=null;scene.fog.near=950;scene.fog.far=2120;
+if(n.extra){
+ const k=Math.min(2.2,Math.max(1,1.1/camera.aspect));
+ controls.target.set(n.x,n.baseY+n.height,n.z);
+ camera.position.set(n.x+Math.sin(n.angle)*n.range*k,n.baseY+n.lift*k,n.z+Math.cos(n.angle)*n.range*k);
+ controls.update();
+ walkPoint={...n.walk};
+ if(blocked(walkPoint.x,walkPoint.z)){
+   for(let d=1;d<32;d++){
+     const x=n.walk.x+d*Math.sin(n.walk.yaw),z=n.walk.z+d*Math.cos(n.walk.yaw);
+     if(!blocked(x,z)){walkPoint.x=x;walkPoint.z=z;break;}
+   }
+ }
+ document.querySelector('#elevationRefs').replaceChildren();
+ const ref=document.querySelector('#selectedPhoto');ref.hidden=!n.url;
+ if(n.url){ref.href=n.url;ref.textContent=n.name+' · reference';}
+ ui.status.textContent=n.name+' · '+n.source;
+ return;
+}
+const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);const range=n===oldSite?Math.max(46,56/camera.aspect):42;
  const offset=straight?0:12;
  camera.position.set(n.x+Math.sin(a)*range*side+Math.cos(a)*offset,(n.baseY||0)+(straight?5.5:n===oldSite?13:19),n.z+Math.cos(a)*range*side-Math.sin(a)*offset);if(n.profile?.doors){
    const cut=photoFront(residenceOutline(n.p),n.profile);
@@ -1123,6 +1195,13 @@ function focus(n,side=1,straight=false){if(!n)return;walkPoint=null;const a=n.an
    camera.position.set(x+distance*cut.nx+cut.ux*3.2,n.baseY+Math.max(13,distance*.58),z+distance*cut.nz+cut.uz*3.2);
  }
  controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'photo-referenced exterior · '+(n.roofSource||'estimated roof heights'):n.profile?.doors?'photo-referenced exterior · entrance and window details estimated':elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · '+(n.evidence?'LiDAR roof geometry':'inferred roof')+' · inferred side details':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
+const menu=document.createElement('optgroup');menu.label='More campus buildings';
+const explore=document.querySelector('#explore');
+for(const n of named){
+ const key=n.profile?.key||n.key;
+ if(key&&![...explore.options].some(o=>o.value===key))menu.append(new Option(n.name,key));
+}
+explore.append(menu);
 ui.select.onchange=()=>{if(ui.select.value!=='')focus(named[Number(ui.select.value)]);};
 let tick=0;function update(pos){if(++tick%15!==0)return;const anchor=pos||camera.position;
  const nearQuad=Math.hypot(anchor.x+94,anchor.z-108)<5&&camera.position.distanceTo(anchor)<300;
@@ -1144,6 +1223,12 @@ function oldQuad(){
  document.querySelector('#elevationRefs').replaceChildren();
  ui.status.textContent='Old Quad · Nevin, Cooper-Ganfield, LaMotte-Tyler and Stevenson-Vinson';
 }
-function blocked(x,z){return nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&inside(n.p,x,z))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
-console.info('CentreCraft Old Centre placement:',oldSite?.match,oldSite?.x,oldSite?.z,'mapped buildings:',nodes.length);return {group,oldSite,oldQuad,walkStart:()=>walkPoint,groundHeight:ground.y,terrain:ground.data,evidence,hasLandmark(key){return named.some(n=>n.profile?.key===key);},focusLandmark(key){const n=named.find(n=>n.profile?.key===key);if(n){ui.select.value=String(named.indexOf(n));focus(n);}},buildingCount:nodes.length+(oldSite?1:0),update,blocked,focusOld(side=1,straight=false){focus(oldSite,side,straight);},show(){walkPoint=null;controls.maxDistance=1700;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=750;scene.fog.far=1800;camera.position.set((oldSite?.x||0)+100,(oldSite?.baseY||0)+105,(oldSite?.z||0)+130);controls.target.set(oldSite?.x||0,oldSite?.baseY||0,oldSite?.z||0);controls.update();ui.status.textContent=ground.data?'Measured terrain · mapped streets and paths':'Flat fallback · elevation data unavailable';}};
+function blocked(x,z){return additions.obstacles.some(p=>inside(p,x,z))||nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&inside(n.p,x,z))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
+console.info('CentreCraft Old Centre placement:',oldSite?.match,oldSite?.x,oldSite?.z,'mapped buildings:',nodes.length);return {group,oldSite,oldQuad,walkStart:()=>walkPoint,groundHeight:ground.y,terrain:ground.data,evidence,hasLandmark(key){return named.some(n=>(n.profile?.key||n.key)===key);},focusLandmark(key){const n=named.find(n=>(n.profile?.key||n.key)===key);if(n){ui.select.value=String(named.indexOf(n));focus(n);}},buildingCount:nodes.length+additions.built.length+(oldSite?1:0),update,blocked,focusOld(side=1,straight=false){focus(oldSite,side,straight);},show(){walkPoint=null;controls.maxDistance=1700;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=1650;scene.fog.far=2900;const scale=Math.min(1.63,Math.max(1,1.08/camera.aspect));
+ const portrait=camera.aspect<.86;
+ camera.position.set(portrait?14:638,portrait?1020*scale:711,portrait?795:343);
+ controls.target.set(0,0,portrait?110:142);
+ ui.select.value='';document.querySelector('#selectedPhoto').hidden=true;
+ document.querySelector('#elevationRefs').replaceChildren();
+ controls.update();ui.status.textContent=ground.data?'Measured terrain · mapped streets and paths':'Flat fallback · elevation data unavailable';}};
 }

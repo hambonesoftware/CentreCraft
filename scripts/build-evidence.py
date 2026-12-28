@@ -17,7 +17,7 @@ out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "_site")
 data=json.loads((out/"campus-data.json").read_text())
 old=json.loads((out/"terrain.json").read_text())
 lat,lon=data["origin"]; sx=111320*math.cos(math.radians(lat))
-x0,z0,step,nx,nz=-560.,-590.,1.,1121,1181
+x0,z0,step,nx,nz=-560.,-590.,1.,1121,1331
 left=lon+(x0-step/2)/sx;right=lon+(x0+(nx-.5)*step)/sx
 top=lat-(z0-step/2)/111132;bottom=lat-(z0+(nz-.5)*step)/111132
 aff=from_bounds(left,bottom,right,top,nx,nz)
@@ -200,7 +200,28 @@ for f in data["features"]:
 curated={"843198110","843198111","843198112","843198947","843198948","843198949","843198944","862174542","843198113","339750625","862174546","843198953","843198108","843198114","843198109","338924391","338925810","843198115","338924410"}
 for id in curated:
     if id in records:records[id]["facadeStatus"]="photo-referenced; dimensions and some elevations inferred"
-inventory={"schema":2,"generated":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sources":{"dem":dem_url,"dsm":dsm_url,"osm":data["source"],"usgs":old["source"]},"terrainSpacingM":1 if dem is not None else old["spacingM"],"buildingCount":len(records),"lidarRoofCount":measured,"fittedRoofCount":fitted,"errors":errors,"buildings":records}
+# Local peaks in surface height above bare ground suggest canopy centres.
+# Keep broad, uneven crowns. Exclude buildings, recreation surfaces and paths
+# again in the renderer, where newer manually reconstructed footprints exist.
+def canopy_candidates():
+    if dsm is None or dem is None:
+        return []
+    from scipy.ndimage import maximum_filter, uniform_filter
+    heights = np.nan_to_num(dsm - dem, nan=0.).clip(0, 32)
+    smoothed = median_filter(heights, 3)
+    peaks = maximum_filter(smoothed, 11)
+    mean = uniform_filter(heights, 7)
+    variance = uniform_filter(heights**2, 7) - mean**2
+    cover = uniform_filter((heights > 4).astype(float), 7)
+    ok = ((smoothed == peaks) & (smoothed > 6) & (variance > 1.15)
+          & (cover > .45) & (mean > 4))
+    return [[int(x0+i), int(z0+j), round(float(smoothed[j,i]), 1)]
+            for j, i in zip(*np.where(ok))
+            if -425 < x0+i < 419 and -405 < z0+j < 675]
+
+canopies = canopy_candidates()
+print("Candidate canopy peaks:", len(canopies))
+inventory={"schema":2,"canopyPeaks":canopies,"generated":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sources":{"dem":dem_url,"dsm":dsm_url,"osm":data["source"],"usgs":old["source"]},"terrainSpacingM":1 if dem is not None else old["spacingM"],"buildingCount":len(records),"lidarRoofCount":measured,"fittedRoofCount":fitted,"errors":errors,"buildings":records}
 (out/"building-evidence.json").write_text(json.dumps(inventory,separators=(",",":")))
 print("CentreCraft evidence:",len(records),"mapped buildings;",measured,"accepted LiDAR-derived roof proxies;",fitted,"validated roof family fits; terrain",inventory["terrainSpacingM"],"m")
 from collections import Counter

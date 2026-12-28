@@ -6,7 +6,28 @@ Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The cam
 
 ## Explore
 
-Drag to orbit, pinch or scroll to zoom, or choose Walk and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
+Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
+
+## Campus expansion · 3.0
+
+[Whole campus](https://hambonesoftware.github.io/CentreCraft/?hall=campus) · [Champions Hall](https://hambonesoftware.github.io/CentreCraft/?hall=champions) · [Bell Tower](https://hambonesoftware.github.io/CentreCraft/?hall=bell) · [Brockman Commons](https://hambonesoftware.github.io/CentreCraft/?hall=brockman) · [Jones](https://hambonesoftware.github.io/CentreCraft/?hall=jones) · [Stadium](https://hambonesoftware.github.io/CentreCraft/?hall=stadium) · [Geometry report and visit keys](https://hambonesoftware.github.io/CentreCraft/grounds-audit.json)
+
+The [2026 college map](https://www.centre.edu/documents/campus-map-2026) guides the inventory. Positions use OpenStreetMap ways in local metres and visual interpretation of [Kentucky aerial imagery](https://kyfromabove.ky.gov/). A visit key opens a fixed viewpoint with `?hall=KEY`. The viewer has no automatic camera tour.
+
+| Area | Model coverage | Evidence and limits |
+| --- | --- | --- |
+| Residential and administrative buildings | Wiseman, Boles and Higgins, Greek Park, four Brockman Commons wings, alumni houses, North Fifth and St. Mildred’s Court | 48 mapped outlines across the expansion use reusable wall, opening, porch and roof generators. [Residence photographs](https://www.centre.edu/life/housing-dining/residence-halls) guide Brockman. Shared house designs and grouped labels avoid assigning unverified occupants. |
+| Arts and services | Jones, Combs, post office, Facilities Management, outdoor classrooms | [Academic facilities](https://www.centre.edu/life/campus-and-community/academic-facilities) guide the arts building. Jones has a striped gable and arched entry. Other sides and seating layouts are estimated. |
+| Athletics complex | Champions Hall, fieldhouse, clock and bell, plaza, Andy Frye Stadium, track and stands | [Athletics photos](https://centrecolonels.com/facilities/champions-hall/20) and aerials guide the massing and entry. Roof banks, clock, piers, seating, markings and lights are visual estimates. The older stadium and press box blocks are suppressed. |
+| Courts and south campus | [Seabury](https://centrecolonels.com/facilities/centre-tennis-courts/13), six outdoor courts, College Street, South Campus and Amend fields, softball and Fishman Park | The mapped ballpark boundary, estimated outfield walls, dugouts and press facilities sit on the extended ground grid. The stadium, courts and pitches use approximate regulation layouts. |
+
+The expansion is an exterior model. The underlying inventory is broader than the photo coverage. The former Boles Natatorium footprint remains provisional. The [Parsons visit](https://centre.edu/about/offices/student-health) faces the Sutcliffe annex without claiming an exact entrance. Some small houses share a neighborhood stop. Planting comes from local peaks in Kentucky first-return height above the terrain, filtered for clearance, and may differ from present trees. Landscape details, smaller outbuildings, stairs, grade transitions and roofs on irregular footprints still need field verification. Walk collision covers building shells and principal stands. Low objects, plantings and fences are decorative.
+
+### Visual checks
+
+Inspected local WebGL views at 1152 × 720 and 390 × 844. The first pass exposed a blocked Bell Tower start, a canopy view obstructed by stands and overlapping mobile controls. The corrected views show the tower from the east and the Champions entrance from the plaza. Walk views also cover the brickwork at Wiseman, the Brockman court, the Jones entry and the stands from the field. Phone checks used a resized browser viewport. Device frame rates and one-to-one architectural accuracy have not been verified.
+
+`grounds.mjs` contains the inventory, façade families, planting filters and visit points. `sports.mjs` builds the competition surfaces, stadium, training complex and tower. The expansion audit checks every new walk start against the building polygons, positive dimensions, finite transforms, terrain coverage and the open tower passage. It writes the list of visit keys and geometry counts to `_site/grounds-audit.json`.
 
 ## Old Centre exterior
 
@@ -30,11 +51,12 @@ Use Node 22 and Python 3. The viewer loads Three.js from jsDelivr. To preview wi
 
 ~~~powershell
 New-Item -ItemType Directory -Force _site | Out-Null
-Copy-Item index.html,campus.js,old-centre.mjs,evidence.html,survey.html _site/
+Copy-Item index.html,campus.js,old-centre.mjs,grounds.mjs,sports.mjs,evidence.html,survey.html _site/
 foreach ($file in 'campus-data.json','terrain.json','building-evidence.json','imagery-survey.json') {
     Invoke-WebRequest "https://hambonesoftware.github.io/CentreCraft/$file" -OutFile "_site/$file"
 }
 node scripts/test-geometry.mjs _site/campus-data.json
+node scripts/test-grounds.mjs _site
 python -m http.server 8000 --bind 127.0.0.1 --directory _site
 ~~~
 
