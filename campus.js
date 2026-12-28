@@ -746,13 +746,13 @@ function restoreOldCentreLandscape(group,ground,site,building,paths=[],buildings
  const occupied=(x,z)=>buildings.some(f=>f.points?.length>=4&&inside(f.points,x,z));
  const onRoad=(x,z)=>roads.some(f=>dist(f.points,x,z)<mappedWidth(f.tags||{},'road')/2+.5);
  const onPath=(x,z)=>paths.some(f=>f.tags?.area==='yes'?inside(f.points,x,z):dist(f.points,x,z)<mappedWidth(f.tags||{},'path')/2+.3);
- for(const [u0,u1] of [[-14,-2.8],[2.8,14]]){
+ for(const [u0,u1] of [[-15,-2.6],[2.6,15],[-20.8,-17],[17,20.8]]){
   // Preserve the original two flanking hedges but break them wherever a
   // mapped pedestrian route, building, or mapped hedge occupies the site.
   let run=[];
   const flush=()=>{if(run.length>1){const cells=voxelHedge(b,ground,run,.82*sz,.95,862174546+hedges.length);hedges.push({points:run,source:'original photo-inspired landscape',voxelCount:cells});}run=[];};
   for(let u=u0;u<=u1+.001;u+=.25){
-   const p=local(Math.min(u,u1),10.35),[x,z]=p;
+   const p=local(Math.min(u,u1),11.98),[x,z]=p;
    const duplicate=mappedHedges.some(f=>dist(f.points,x,z)<.8);
    if(occupied(x,z)||onRoad(x,z)||onPath(x,z)||duplicate){flush();continue;}
    run.push(p);
@@ -772,7 +772,7 @@ function restoreOldCentreLandscape(group,ground,site,building,paths=[],buildings
 
 function oldCentreGrounds(group,ground,site,paths,building,buildings=[],roads=[]){
  const a=site.angle,fx=Math.sin(a),fz=Math.cos(a),rx=Math.cos(a),rz=-Math.sin(a);
- const scaleZ=building.scale.z||1,front=9.5*scaleZ;
+ const scaleZ=building.scale.z||1,front=11.12*scaleZ;
  const local=(u,v)=>[site.x+rx*u+fx*v,site.z+rz*u+fz*v];
  const target=local(0,front+5.5);
  let best=null;
@@ -783,10 +783,14 @@ function oldCentreGrounds(group,ground,site,paths,building,buildings=[],roads=[]
  // Brick apron at the front portico and the short link to the seal; leave
  // farther lawn/paths to the geographic layer.
  const rect=(u0,u1,v0,v1,check=false)=>{for(let v=v0;v<v1;v+=.24)for(let u=u0;u<u1;u+=.25){const [x,z]=local(u+.125,v+.12);if(Math.hypot(x-seal.x,z-seal.z)<.51)continue;if(check&&(buildings.some(f=>f.points?.length>=4&&inside(f.points,x,z))||roads.some(f=>dist(f.points,x,z)<mappedWidth(f.tags||{},'road')/2+.15)))continue;brick.box(x,ground.y(x,z)+.085,z,.242,.045,.232,colors[Math.floor(random()*colors.length)],a);}};
- const width=14*building.scale.x;
+ const width=42*building.scale.x;
  // Place transverse paving beyond the hedge line, matching the original layout.
- const transverse=11.5*scaleZ;
+ const transverse=12.65*scaleZ;
  rect(-2.4*building.scale.x,2.4*building.scale.x,front-.15,transverse);
+ for(const sign of [-1,1]){
+   const mid=sign*15.77*building.scale.x;
+   rect(mid-1,mid+1,9*scaleZ,transverse,true);
+ }
  rect(-width/2,width/2,transverse,transverse+2.1*scaleZ,true);
  rect(Math.min(-1.1,seal.u-1.1),Math.max(1.1,seal.u+1.1),transverse+2.1*scaleZ,Math.max(seal.v+1.05,50*scaleZ),true);
  // Flush brass medallion with weathered patina, three columns and sun rays.
@@ -798,6 +802,34 @@ function oldCentreGrounds(group,ground,site,paths,building,buildings=[],roads=[]
  site.lawnProfile=profile;console.info('Old Centre east lawn elevation profile:',profile,'estimated seal:',site.seal);
 }
 
+// A projecting portico splits the long elevation. Project the whole outline onto
+// the photographed east normal instead of assuming its longest edge is the facade.
+function oldCentreFrame(p,plan){
+ const east=photoFront(p,{bearing:273.5675});
+ if(!east)throw Error('Old Centre east elevation missing');
+ const angle=Math.atan2(east.nx,east.nz),c=Math.cos(angle),s=Math.sin(angle);
+ const b=bounds(p.map(([x,z])=>[c*x-s*z,s*x+c*z]));
+ const u=(b.minX+b.maxX)/2,v=(b.minZ+b.maxZ)/2;
+ const width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
+ return {x:c*u+s*v,z:-s*u+c*v,angle,width,depth,sx:width/plan.width,sz:depth/plan.depth};
+}
+function assembleOldCentre(site,model,ground,record){
+ const {x,z,angle,baseY}=site;
+ const drop=v=>Math.max(.15,baseY-ground.y(x+Math.sin(angle)*v,z+Math.cos(angle)*v)-.1);
+ const options={frontDrop:drop(12.2*model.scale.z),rearDrop:drop(-11.6*model.scale.z)};
+ if(record?.roofGrid&&ground.data){
+   const datum=ground.data.referenceElevation+baseY;
+   const eave=record.eaveElevationM-datum,peak=record.peakElevationM-datum;
+   if(eave>7.7&&eave<9.8&&peak-eave>2&&peak-eave<5.5){
+     Object.assign(options,{eave,peak});
+     site.roofSource='LiDAR eave and upper-surface estimates';
+   }
+ }
+ model.position.set(x,baseY,z);
+ model.rotation.y=angle;
+ model.userData.rebuild(options);
+ site.height=model.userData.audit.peak;
+}
 export async function loadCampus(scene,camera,controls,ui,oldBuilding){
 const response=await fetch('./campus-data.json');if(!response.ok)throw Error('Campus map unavailable');const data=await response.json();if(!data.features?.length)throw Error('Campus map empty');
 const group=new THREE.Group();scene.add(group);const ground=await groundModel(group);const base=batch(),trees=batch();let evidence=null,imagery=null;try{const r=await fetch('./building-evidence.json');if(r.ok)evidence=await r.json();}catch(e){console.warn('Building evidence unavailable',e);}try{const r=await fetch('./imagery-survey.json');if(r.ok)imagery=await r.json();}catch(e){console.warn('Aerial colors unavailable',e);}
@@ -822,8 +854,16 @@ if(f.kind==='hedge'){voxelHedge(trees,ground,p,Math.min(3,number(t.width)||.85),
 if(f.kind==='green'||f.kind==='parking'){polygon(p,.012,f.kind==='green'?C.green:C.parking);continue;}
 if(f.kind==='tree'){const [x,z]=p[0],g=ground.y(x,z);tree({box:(a,b,c,w,h,d,col,ang)=>trees.box(a,b+g,c,w,h,d,col,ang)},x,z,f.id,false);continue;}
 if(f.kind!=='building'||p.length<4)continue;
-const fr=frame(p),{x,z}=fr;if(fr.w<1||fr.d<1)continue;const baseY=ground.foundation(p);ground.skirt(p,baseY);
-if(f===old&&oldBuilding){oldSite={x,z,baseY,angle:-fr.a,height:9,p,name:'Old Centre',estimated:true,match:t.name?'OSM name':'nearest historic coordinate'};const east=photoFront(p,{bearing:273.5675});let a=east?Math.atan2(east.nx,east.nz):-fr.a;if(Math.sin(a)<0)a+=Math.PI;oldSite.angle=a;oldBuilding.position.set(x,baseY,z);oldBuilding.rotation.y=a;oldBuilding.scale.set(Math.max(.65,Math.min(1.6,fr.w/30)),1,Math.max(.65,Math.min(1.6,fr.d/17)));const rec=evidence?.buildings?.[String(f.id)];if(rec?.roofGrid&&ground.data){const rise=rec.peakElevationM-ground.data.referenceElevation-baseY-8.27;if(rise>=2&&rise<=5.5){oldBuilding.userData.setMainRoofRise?.(rise);oldSite.roofRise=rise;oldSite.roofSource='LiDAR upper-surface estimate + historic hip form';console.info('Old Centre roof calibrated:',rise,'m rise');}}group.add(oldBuilding);named.push(oldSite);continue;}
+const fr=frame(p),{x,z}=fr;if(fr.w<1||fr.d<1)continue;const baseY=ground.foundation(p);
+if(f===old&&oldBuilding){
+  const fit=oldCentreFrame(p,oldBuilding.userData.plan);
+  oldSite={...fit,baseY,p,name:'Old Centre',estimated:true,match:t.name?'OSM name':'nearest historic coordinate'};
+  oldBuilding.scale.set(fit.sx,1,fit.sz);
+  assembleOldCentre(oldSite,oldBuilding,ground,evidence?.buildings?.[String(f.id)]);
+  group.add(oldBuilding);named.push(oldSite);continue;
+}
+// Old Centre has its own solid stepped plinth instead of an open polygon skirt.
+ground.skirt(p,baseY);
 const profile=assigned.get(f),photoEdge=profile?photoFront(p,profile):null;
 const tagHeight=number(t.height),levels=number(t['building:levels']);const house=['house','residential','detached','apartments'].includes(t.building);const record=evidence?.buildings?.[String(f.id)],roofRecord=(record?.roofGrid&&(!profile||compatibleLandmarkRoof(profile,record,baseY,ground.data?.referenceElevation)))?record:null;const measuredHeight=roofRecord&&ground.data?roofRecord.eaveElevationM-ground.data.referenceElevation-baseY:null;const height=Math.min(40,Math.max(2.5,profile?(roofRecord&&Number.isFinite(measuredHeight)?measuredHeight:profile.height):(Number.isFinite(measuredHeight)&&measuredHeight>2.2?measuredHeight:tagHeight||(levels?levels*3.3:house?6.5:9))));const colorSample=imagery?.buildings?.[String(f.id)]?.roofColorSample;const roofColor=!profile&&/^#[0-9a-f]{6}$/i.test(colorSample||'')?parseInt(colorSample.slice(1),16):null;
 const pitched=profile?.roof==='flat'?false:!['flat','skillion'].includes(t['roof:shape'])&&(!!profile||house||Math.min(fr.w,fr.d)<22||!!t['roof:shape']);const roofRise=Math.min(4,Math.max(1.2,number(t['roof:height'])||Math.min(fr.w,fr.d)*.18));
@@ -834,7 +874,7 @@ for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[c,d]=p[i];const len=Math.hypot(c
 n.low=low.finish(new THREE.Group());n.low.position.y=baseY;group.add(n.low);if(n.profile&&n.photoEdge&&!expandedKeys.has(n.profile.key)){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}nodes.push(n);if(n.name)named.push(n);
 }
 base.finish(group);trees.finish(group);
-if(!oldSite&&oldBuilding){oldSite={x:hx,z:hz,baseY:ground.y(hx,hz),angle:Math.PI/2,height:9,name:'Old Centre (approximate position)',estimated:true,match:'historic coordinate only',p:[]};oldBuilding.position.set(hx,oldSite.baseY,hz);oldBuilding.rotation.y=oldSite.angle;group.add(oldBuilding);named.push(oldSite);}
+if(!oldSite&&oldBuilding){oldSite={x:hx,z:hz,baseY:ground.y(hx,hz),angle:Math.PI/2,height:9,name:'Old Centre (approximate position)',estimated:true,match:'historic coordinate only',p:[]};oldSite.baseY+=.48;assembleOldCentre(oldSite,oldBuilding,ground,null);group.add(oldBuilding);named.push(oldSite);}
 if(oldSite&&oldBuilding){
  const landscape=new THREE.Group();landscape.name='Old Centre permanent landscaping';group.add(landscape);
  const roads=data.features.filter(f=>f.kind==='road'),mappedTrees=data.features.filter(f=>f.kind==='tree'),mappedHedges=data.features.filter(f=>f.kind==='hedge');
@@ -843,9 +883,11 @@ if(oldSite&&oldBuilding){
  console.info('Restored Old Centre landscape:',oldSite.landscape.hedges.length,'hedge runs;',oldSite.landscape.trees.length,'mature trees;',oldSite.landscape.skipped.length,'conflicts or duplicates');
 }
 named.sort((a,b)=>a.name.localeCompare(b.name));ui.select.replaceChildren(new Option('Choose mapped landmark',''));named.forEach((n,i)=>ui.select.add(new Option((n.profile?'★ ':'')+n.name,String(i))));
-function focus(n,side=1){if(!n)return;const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);camera.position.set(n.x+Math.sin(a)*42*side+Math.cos(a)*12,(n.baseY||0)+19,n.z+Math.cos(a)*42*side-Math.sin(a)*12);controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'east-facing portico · restored hedges and landscaping (estimated) · '+(ground.data?'USGS terrain':'flat fallback'):elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · '+(n.evidence?'LiDAR roof geometry':'inferred roof')+' · inferred side details':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
+function focus(n,side=1,straight=false){if(!n)return;const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);const range=n===oldSite?Math.max(46,56/camera.aspect):42;
+ const offset=straight?0:12;
+ camera.position.set(n.x+Math.sin(a)*range*side+Math.cos(a)*offset,(n.baseY||0)+(straight?5.5:n===oldSite?13:19),n.z+Math.cos(a)*range*side-Math.sin(a)*offset);controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'photo-referenced exterior · '+(n.roofSource||'estimated roof heights'):elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · '+(n.evidence?'LiDAR roof geometry':'inferred roof')+' · inferred side details':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
 ui.select.onchange=()=>{if(ui.select.value!=='')focus(named[Number(ui.select.value)]);};
 let tick=0;function update(pos){if(++tick%15!==0)return;const anchor=pos||camera.position;const ranked=nodes.map(n=>({n,d:Math.hypot(n.x-anchor.x,n.z-anchor.z)})).filter(o=>o.d<95&&camera.position.y-ground.y(camera.position.x,camera.position.z)<95&&camera.position.distanceTo(new THREE.Vector3(anchor.x,ground.y(anchor.x,anchor.z),anchor.z))<160).sort((a,b)=>(a.d-(a.n.profile?22:0))-(b.d-(b.n.profile?22:0))).slice(0,6);const wanted=new Set(ranked.map(o=>o.n));let built=0;for(const n of nodes){if(n.profile&&n.detail&&!expandedKeys.has(n.profile.key)){n.low.visible=false;continue;}if(wanted.has(n)){if(!n.detail&&built<1){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);built++;}if(n.detail){n.detail.visible=true;n.low.visible=false;}}else{n.low.visible=true;if(n.detail){n.detail.traverse(o=>{if(o.isInstancedMesh)o.dispose();});group.remove(n.detail);n.detail=null;}}}}
 function blocked(x,z){return nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&inside(n.p,x,z))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
-console.info('CentreCraft Old Centre placement:',oldSite?.match,oldSite?.x,oldSite?.z,'mapped buildings:',nodes.length);return {group,oldSite,groundHeight:ground.y,terrain:ground.data,evidence,hasLandmark(key){return named.some(n=>n.profile?.key===key);},focusLandmark(key){focus(named.find(n=>n.profile?.key===key));},buildingCount:nodes.length+(oldSite?1:0),update,blocked,focusOld(side=1){focus(oldSite,side);},show(){controls.maxDistance=1700;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=750;scene.fog.far=1800;camera.position.set((oldSite?.x||0)+100,(oldSite?.baseY||0)+105,(oldSite?.z||0)+130);controls.target.set(oldSite?.x||0,oldSite?.baseY||0,oldSite?.z||0);controls.update();ui.status.textContent=ground.data?'USGS terrain · mapped streets and paths':'Flat fallback · elevation data unavailable';}};
+console.info('CentreCraft Old Centre placement:',oldSite?.match,oldSite?.x,oldSite?.z,'mapped buildings:',nodes.length);return {group,oldSite,groundHeight:ground.y,terrain:ground.data,evidence,hasLandmark(key){return named.some(n=>n.profile?.key===key);},focusLandmark(key){focus(named.find(n=>n.profile?.key===key));},buildingCount:nodes.length+(oldSite?1:0),update,blocked,focusOld(side=1,straight=false){focus(oldSite,side,straight);},show(){controls.maxDistance=1700;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=750;scene.fog.far=1800;camera.position.set((oldSite?.x||0)+100,(oldSite?.baseY||0)+105,(oldSite?.z||0)+130);controls.target.set(oldSite?.x||0,oldSite?.baseY||0,oldSite?.z||0);controls.update();ui.status.textContent=ground.data?'Measured terrain · mapped streets and paths':'Flat fallback · elevation data unavailable';}};
 }

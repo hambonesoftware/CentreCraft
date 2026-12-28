@@ -1,6 +1,7 @@
 // Exercise the same landmark geometry generator against real mapped footprints.
 // Renderer stubs validate geometry transforms without needing a GPU.
 import fs from 'node:fs';
+import {oldPlan,buildOldCentre} from '../old-centre.mjs';
 import assert from 'node:assert/strict';
 let count=0;
 class Group{constructor(){this.children=[];}add(x){this.children.push(x);}}
@@ -8,9 +9,9 @@ class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge};';
+source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre};';
 globalThis.__mockThree=mock;
-const {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
 for(const key of ['bingham','young','breck']){
  const profile=profiles.find(p=>p.key===key);
@@ -27,10 +28,39 @@ for(const key of ['bingham','young','breck']){
 const dem=JSON.parse(fs.readFileSync('_site/terrain.json','utf8'));
 const height=(x,z)=>{const u=Math.max(0,Math.min(dem.nx-1,(x-dem.x0)/dem.dx)),v=Math.max(0,Math.min(dem.nz-1,(z-dem.z0)/dem.dz));const i=Math.min(dem.nx-2,Math.floor(u)),j=Math.min(dem.nz-2,Math.floor(v)),a=u-i,b=v-j,k=j*dem.nx+i,g=dem.offsetCm;return ((g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+dem.nx]*(1-a)+g[k+dem.nx+1]*a)*b)/100;};
 const historic=data.features.find(f=>String(f.id)==='862174546');assert(historic);
-const fr=frame(historic.points),east=photoFront(historic.points,{bearing:273.5675});assert(east&&east.nx>.5,'Old Centre facade must face east');
-const site={x:fr.x,z:fr.z,angle:Math.atan2(east.nx,east.nz)};
-oldCentreGrounds(new Group(),{y:height},site,data.features.filter(f=>f.kind==='path'&&f.points.length>1),{scale:{x:Math.max(.65,Math.min(1.6,fr.w/30)),z:Math.max(.65,Math.min(1.6,fr.d/17))}});
-const model={scale:{x:Math.max(.65,Math.min(1.6,fr.w/30)),z:Math.max(.65,Math.min(1.6,fr.d/17))}};
+const site=oldCentreFrame(historic.points,oldPlan);
+assert(Math.sin(site.angle)>.97,'Old Centre must face east');
+assert(Math.abs(site.width-43.08)<.4&&Math.abs(site.depth-22.24)<.4,'Check changes to the Old Centre footprint');
+const model={position:{set(){}},rotation:{},scale:{x:site.sx,z:site.sz},userData:{}};
+const pieces=[];
+model.userData.rebuild=options=>{
+  model.userData.audit=buildOldCentre((x,y,z,w,h,d,c,roll=0)=>{
+    assert([x,y,z,w,h,d,roll].every(Number.isFinite)&&Math.min(w,h,d)>0,'invalid Old Centre geometry');
+    pieces.push({x,y,z,w,h,d,c});
+  },options);
+};
+site.baseY=Math.max(...historic.points.map(([x,z])=>height(x,z)))+.06;
+const survey=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8')).buildings[historic.id];
+assembleOldCentre(site,model,{data:dem,y:height},survey);
+const old=model.userData.audit;
+assert.equal(old.columns.filter(([,z])=>z>0).length,6);
+assert.equal(old.columns.filter(([,z])=>z<0).length,4);
+assert.equal(old.chimneys.length,6);
+assert.equal(old.openings.length,38);
+assert(old.eave<old.wingPeak&&old.wingPeak<old.peak);
+assert(Math.abs(old.peak+site.baseY+dem.referenceElevation-survey.peakElevationM)<.001);
+assert(Math.abs(old.eave+site.baseY+dem.referenceElevation-survey.eaveElevationM)<.001);
+assert(pieces.length>12000&&pieces.length<45000);
+const masonry=pieces.filter(b=>b.c==='#885d4b'||b.d===.07||b.w===.07);
+for(const o of old.openings){
+  const center=o.y+o.h*.42;
+  const through=(b)=>Math.abs((o.end?b.z:b.x)-o.x)<(o.end?b.d:b.w)/2&&Math.abs(b.y-center)<b.h/2;
+  const depth=b=>((o.end?b.x:b.z)-o.z)*o.side;
+  assert(!masonry.some(b=>through(b)&&Math.abs(depth(b))<.25),'blocked opening at '+o.x+','+o.z);
+  if(['sash','triple'].includes(o.kind))assert(pieces.some(b=>through(b)&&b.c==='#354851'&&depth(b)<-.14&&depth(b)>-.2),'missing recessed sash');
+}
+console.log('Validated Old Centre',site.width,site.depth,old.eave,old.peak,old.openings.length,pieces.length);
+oldCentreGrounds(new Group(),{y:height},site,data.features.filter(f=>f.kind==='path'&&f.points.length>1),model);
 const features=kind=>data.features.filter(f=>f.kind===kind);
 count=0;
 const restored=restoreOldCentreLandscape(new Group(),{y:height},site,model,features('path'),features('building'),features('road'),features('tree'),features('hedge'));
@@ -39,7 +69,7 @@ assert(restored.hedges.every(h=>h.voxelCount>0),'empty hedge run');
 assert(restored.trees.every(t=>t.voxelCount>1),'empty tree canopy');
 assert(count>0,'empty permanent landscape');
 const synthetic=restoreOldCentreLandscape(new Group(),{y:(x,z)=>z*.05},{x:0,z:0,angle:0},{scale:{x:1,z:1}});
-assert.equal(synthetic.hedges.length,2);
+assert.equal(synthetic.hedges.length,4);
 assert.equal(synthetic.trees.length,8);
 console.log('Validated permanent landscaping:',restored.hedges.length,'hedge runs;',restored.trees.length,'mature trees;',restored.skipped.length,'conflicts or duplicates; mapped hedge ways:',features('hedge').length);
 const olinProfile=profiles.find(p=>p.key==='olin'),olinFootprint=data.features.find(f=>String(f.id)===olinProfile.id&&f.kind==='building');
@@ -77,7 +107,11 @@ for(const key of ['pearl','northside','nevin','sutcliffe']){
 fs.writeFileSync('_site/expanded-landmarks-audit.json',JSON.stringify(expandedAudit,null,2));
 console.log('Expanded landmark audit:',JSON.stringify(expandedAudit));
 const elevation=site.lawnProfile.map(p=>({distanceM:p.distance,elevationM:Math.round((p.relativeY+dem.referenceElevation)*100)/100}));
-const audit={orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source,landscape:{hedgeRuns:restored.hedges.length,matureTrees:restored.trees.length,skippedTrees:restored.skipped.length,mappedHedges:features('hedge').length,source:restored.source}};
+const audit={model:{widthM:site.width,depthM:site.depth,estimatedEaveM:old.eave,estimatedRidgeM:old.peak,
+  heightDatum:'above the modeled foundation',roofSource:site.roofSource,openings:old.openings.length,
+  columnCentersLocalXZ:old.columns,chimneysLocalXZTop:old.chimneys,instances:pieces.length,
+  caveat:'Footprint and roof heights are estimates. Bay dimensions, paired chimney positions, mirrored side windows, ornament and landscaping are interpreted.'},
+  orientationDegrees:site.angle*180/Math.PI,seal:site.seal,elevation,drop60m:Math.round((elevation[0].elevationM-elevation.at(-1).elevationM)*100)/100,source:dem.source,landscape:{hedgeRuns:restored.hedges.length,matureTrees:restored.trees.length,skippedTrees:restored.skipped.length,mappedHedges:features('hedge').length,source:restored.source}};
 fs.writeFileSync('_site/old-centre-audit.json',JSON.stringify(audit,null,2));
 console.log('Old Centre audit:',JSON.stringify(audit));
 
