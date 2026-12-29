@@ -1,3 +1,4 @@
+import {cutWall,glazing} from './facade.mjs';
 // Local axes in metres. +Z faces the east lawn, +X points along the facade.
 // Nominal extents come from OSM 862174546 projected into the facade frame.
 // Bay spacing, mouldings and concealed roof junctions are photo estimates.
@@ -15,37 +16,9 @@ export function buildOldCentre(box,{eave=8.3,peak=12.1,frontDrop=.62,rearDrop=.1
   // Split each course at the actual reveals. No wall or backing plane behind a sash.
   function face(z,side,left,right,top,holes=[],bottom=0,end=false){
     const put=(x,y,offset,w,h,d,c)=>end?box(z+side*offset,y,x,d,h,w,c):box(x,y,z+side*offset,w,h,d,c);
-    const spans=holes.map(([x,y,w,h,kind])=>({x,y,w,h,kind,l:x-w/2,r:x+w/2,t:y+h}));
+    const spans=cutWall(put,left,right,bottom,top,holes,brick,'#885d4b');
     for(const o of spans) audit.openings.push({...o,z,side,end});
-    const cuts=[...new Set([bottom,top,...spans.flatMap(o=>[o.y,o.t])])].sort((a,b)=>a-b);
-    for(let j=1;j<cuts.length;j++){
-      const lo=cuts[j-1],hi=cuts[j];
-      const gaps=spans.filter(o=>o.y<hi&&o.t>lo).sort((a,b)=>a.l-b.l);
-      let start=left;
-      for(const gap of [...gaps,{l:right}]){
-        if(gap.l-start>.001)put((gap.l+start)/2,(hi+lo)/2,-.197,gap.l-start,hi-lo,.27,'#885d4b');
-        start=gap.r;
-      }
-    }
-    const n=Math.ceil((top-bottom)/.135),dy=(top-bottom)/n;
-    for(let j=0;j<n;j++){
-      const low=bottom+j*dy,high=low+dy;
-      const gaps=spans.filter(o=>o.y<high-.001&&o.t>low+.001).sort((a,b)=>a.l-b.l);
-      let a=left;
-      for(const gap of [...gaps,{l:right}]){
-        for(let u=a;u<gap.l-.005;){
-          const b=Math.min(gap.l,u+((u===left&&j%2) ? .16 : .32));
-          if(b-u>.012)put((u+b)/2,(low+high)/2,-.03,b-u-.008,dy-.008,.07,brick());
-          u=b;
-        }
-        a=gap.r;
-      }
-    }
-    function sash(x,y,w,h,cols,rows){
-      put(x,y+h/2,-.172,w,h,.055,glass);
-      for(let i=0;i<=cols;i++)put(x-w/2+w*i/cols,y+h/2,-.108,i&&i<cols ? .027 : .083,h,.09,white);
-      for(let i=0;i<=rows;i++)put(x,y+h*i/rows,-.096,w,i===0||i===rows||i===Math.ceil(rows/2) ? .078 : .029,.085,white);
-    }
+    const sash=glazing(put,white,glass);
     function fan(x,y,w,h){
       // Elliptical transom with radial muntins, assembled from short rotated strips.
       const rx=w/2,ry=h;

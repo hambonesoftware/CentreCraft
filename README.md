@@ -8,6 +8,14 @@ Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The cam
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
 
+## Building workshop · 3.1
+
+[Open the workshop](https://hambonesoftware.github.io/CentreCraft/workshop.html) · [Reconstruction guide](WORKFLOW.md) · [Generated building catalog](https://hambonesoftware.github.io/CentreCraft/building-catalog.json)
+
+Choose **Explore campus → Building workshop** to isolate a building. Search by name, visit key or map ID. The workshop displays six views of the actual exterior, the oriented plan, dimensions, reference links and open questions. **Walk here** returns to the site at ground level. The catalog includes the surrounding town and structures without mapped footprints.
+
+The existing landmark, residence and athletics generators retain their architectural details. The other close-up shells now share Old Centre’s masonry cuts and sash construction. GitHub Pages runs the catalog and geometry checks on every build. Reference coverage and visual comparisons are separate from those checks.
+
 ## Campus expansion · 3.0
 
 [Whole campus](https://hambonesoftware.github.io/CentreCraft/?hall=campus) · [Champions Hall](https://hambonesoftware.github.io/CentreCraft/?hall=champions) · [Bell Tower](https://hambonesoftware.github.io/CentreCraft/?hall=bell) · [Brockman Commons](https://hambonesoftware.github.io/CentreCraft/?hall=brockman) · [Jones](https://hambonesoftware.github.io/CentreCraft/?hall=jones) · [Stadium](https://hambonesoftware.github.io/CentreCraft/?hall=stadium) · [Geometry report and visit keys](https://hambonesoftware.github.io/CentreCraft/grounds-audit.json)
@@ -47,20 +55,14 @@ The generator in old-centre.mjs builds the wall courses around real window and d
 
 ## Local preview and validation
 
-Use Node 22 and Python 3. The viewer loads Three.js from jsDelivr. To preview with the published geographic snapshot, run the following in PowerShell at the repository root.
+Use Node 22 and Python 3 from the repository root. The viewer loads Three.js from jsDelivr.
 
 ~~~powershell
-New-Item -ItemType Directory -Force _site | Out-Null
-Copy-Item index.html,campus.js,old-centre.mjs,grounds.mjs,sports.mjs,evidence.html,survey.html _site/
-foreach ($file in 'campus-data.json','terrain.json','building-evidence.json','imagery-survey.json') {
-    Invoke-WebRequest "https://hambonesoftware.github.io/CentreCraft/$file" -OutFile "_site/$file"
-}
-node scripts/test-geometry.mjs _site/campus-data.json
-node scripts/test-grounds.mjs _site
-python -m http.server 8000 --bind 127.0.0.1 --directory _site
+node scripts/build-local.mjs
+python -m http.server 4183 --bind 127.0.0.1 --directory _site
 ~~~
 
-Visit http://127.0.0.1:8000/ for the model. Serving the source directory without geographic assets loads the standalone Old Centre fallback. For a full data refresh and the separate imagery surveys, follow .github/workflows/pages.yml. A push to main runs the geometry checks and deploys the generated _site directory through GitHub Actions.
+Open [the local workshop](http://127.0.0.1:4183/workshop.html) or [the campus](http://127.0.0.1:4183/). The build reuses existing geographic files and downloads any missing snapshot data. Use `--refresh` to download the published snapshot again. For fresh source acquisition, follow `.github/workflows/pages.yml`. The workshop needs a generated catalog.
 
 The tests check the orientation and extents of Old Centre, support for the roof estimates, column counts on each facade, finite positive geometry, opening clearance, glass setback, the east lawn and other landmarks. Inspect the exterior from both sides after changing the geometry. The checks cannot validate every detail against the real building.
 

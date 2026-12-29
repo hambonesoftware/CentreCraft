@@ -1,0 +1,17 @@
+{
+  "id": "843198116",
+  "references": [
+    [
+      "Jones Visual Arts Center · college facilities",
+      "https://www.centre.edu/life/campus-and-community/academic-facilities"
+    ]
+  ],
+  "observed": "Striped gable with a central arched glazed entrance and paired approach rails.",
+  "assumptions": "The studio wing elevations, opening sizes and roof transitions are estimated.",
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "The alternating bands and the arched glazing match the entrance composition. The railings, sign and band spacing remain simplified."
+    }
+  }
+}

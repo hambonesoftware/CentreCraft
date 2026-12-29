@@ -60,13 +60,14 @@ const panes=[0x3e5660,0x526c77,0x445c62,0x304953,0x8c8268];
 const sage=0x86a29a;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,residenceOutline,dist}){
- const sites=[],obstacles=[],skipIds=new Set(),built=[];
+export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,residenceOutline,dist,catalog,only}){
+ const sites=[],structures=[],obstacles=[],skipIds=new Set(),built=[];
  const features=new Map(data.features.filter(f=>f.kind==='building').map(f=>[String(f.id),f]));
- function place(x,z,a=0,y=ground.y(x,z)){
+ function place(x,z,a=0,y=ground.y(x,z),owner){
    const c=Math.cos(a),s=Math.sin(a);
    const pos=(u,v)=>[x+c*u+s*v,z-s*u+c*v];
    const box=(u,h,v,w,t,d,color,rot=0)=>{
+     if(only&&only!==owner)return;
      const [px,pz]=pos(u,v);
      b.box(px,y+h,pz,w,t,d,color,a+rot);
    };
@@ -80,7 +81,10 @@ export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,resi
    sites.push({extra:true,key,name,x,z,range,angle,lift,height,baseY:ground.y(x,z),
      walk:{x:wx,z:wz,yaw:Math.atan2(wx-x,wz-z)},source,url});
  }
- for(const [id,key,name,type,heading,floors] of inventory){
+ for(const [id,key,name,type,defaultHeading,defaultFloors] of inventory){
+   if(only&&id!==only)continue;
+   const recipe=catalog?.get(id)?.recipe||{};
+   const heading=recipe.heading??defaultHeading,floors=recipe.floors??defaultFloors;
    const feature=features.get(id);
    if(!feature)continue;
    const p=residenceOutline(feature.points),r=frame(p),base=ground.foundation(p);
@@ -99,7 +103,7 @@ export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,resi
    const level=(h-.36)/floors,seed=Number(id);
    const wall=type==='cottage'?[0xd3ccae,0xd7d0bb,0xb1bfaf][seed%3]:type==='arts'?sage:brick[seed%brick.length];
    const cap=type==='arts'?0x59787b:type==='pool'?0x956d52:industrial?0x8b9494:commons?0x697078:slate;
-   const axis=place(r.x,r.z,-r.a,base);
+   const axis=place(r.x,r.z,-r.a,base,id);
    const ring=p.map(([x,z])=>[(x-r.x)*Math.cos(r.a)+(z-r.z)*Math.sin(r.a),-(x-r.x)*Math.sin(r.a)+(z-r.z)*Math.cos(r.a)]);
    // Sweep the actual plan, including courtyard returns. A stepped distance field
    // makes valleys where the roof ridges intersect on L-shaped halls.
@@ -153,9 +157,9 @@ export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,resi
      const mx=(x+u)/2,mz=(z+v)/2;
      let angle=-Math.atan2(v-z,u-x);
      if(inside(p,mx+.12*Math.sin(angle),mz+.12*Math.cos(angle)))angle+=pi;
-     const f=place(mx,mz,angle,base),box=f.box,main=i===front.i;
+     const f=place(mx,mz,angle,base,id),box=f.box,main=i===front.i;
      const entry=main||(commons&&len>26&&Math.cos(angle-heading*pi/180)>.8);
-     const bays=Math.max(1,Math.round((len/(industrial?4.7:3.14)-1)/2)*2+1),pitch=len/bays;
+     const bays=(main&&recipe.bays)||Math.max(1,Math.round((len/(industrial?4.7:3.14)-1)/2)*2+1),pitch=len/bays;
      const trimColor=industrial?sash:trim;
      box(0,.19,0,len+.08,.38,.52,stone);
      if(!(type==='arts'&&main)){
@@ -198,7 +202,7 @@ export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,resi
        }
      }
      if((twin||commons||greek)&&len>9&&Math.abs(Math.cos(angle+r.a))>.94){
-       const num=Math.max(1,Math.round(len/5.3));
+       const num=recipe.dormers??Math.max(1,Math.round(len/5.3));
        for(let d=0;d<num;d++){
          const at=(d+.5)*len/num-len/2;
          box(at,h+.74,-1.74,1.69,1.6,2.54,trim);
@@ -209,7 +213,7 @@ export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,resi
        }
      }
    }
-   built.push({id,key,type,h,rise});
+   built.push({id,key,type,h,rise,floors,heading,front:front.i});
    if(key){
      const {a,ux,uz,nx,nz,len}=front,x=a[0]+ux*len/2,z=a[1]+uz*len/2;
      const range=Math.max(23,Math.min(len*1.45,54),h*2.6);
@@ -218,9 +222,9 @@ export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,resi
        type==='arts'?'https://www.centre.edu/life/campus-and-community/academic-facilities':null);
    }
  }
- gardens({place,ground,stop});
- buildAthletics({data,place,ground,stop,obstacles,skipIds});
- return {sites,skipIds,obstacles,built};
+ if(!only)gardens({place,ground,stop});
+ if(!only||!built.length)buildAthletics({data,place,ground,stop,obstacles,skipIds,structures});
+ return {sites,skipIds,obstacles,built,structures};
 }
 
 function porch(f,x,width,level,industrial,ground){

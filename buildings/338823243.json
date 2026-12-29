@@ -1,0 +1,20 @@
+{
+  "id": "338823243",
+  "references": [],
+  "observed": "",
+  "assumptions": "Edge 7 is a provisional approach chosen from the footprint. Storey count, brick finish, door and all windows are inferred. The first-return roof surface needs an aerial check.",
+  "expect": {
+    "width": 50.07,
+    "depth": 36.9
+  },
+  "recipe": {
+    "frontEdge": 7,
+    "floors": 1,
+    "brick": "red",
+    "walls": {
+      "7": {
+        "panes": 3
+      }
+    }
+  }
+}

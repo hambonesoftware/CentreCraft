@@ -1,0 +1,4 @@
+# Downloaded geographic data, local renders, dependencies
+/_site/
+/qa/
+/node_modules/

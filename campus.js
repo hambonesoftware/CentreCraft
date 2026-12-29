@@ -1,10 +1,11 @@
+import {fitPlan,buildExterior,surveyGround} from './facade.mjs';
 import * as THREE from 'three';
 const C={grass:0x829d60,road:0x838b8d,path:0xc1a58b,parking:0x92989a,green:0x91ac70,stone:0xe1d8c2,glass:0x344e59,dark:0x39464a,roof:0x6b7779};
 const palette=[0xa76b52,0x9a5e49,0xb47a5d,0xab7056,0x94604b,0xb58164];
 const leaves=[0x466b3f,0x597e48,0x749450,0x3c613c,0x67854a];
 const geo=new THREE.BoxGeometry(1,1,1), mats=new Map();
 function mat(color){if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.92}));return mats.get(color);}
-function batch(){const items=new Map();return {box(x,y,z,w,h,d,c,a=0){if(w<=0||h<=0||d<=0)return;if(!items.has(c))items.set(c,[]);items.get(c).push([x,y,z,w,h,d,a]);},finish(g,shadow=false){const o=new THREE.Object3D();for(const [c,rows] of items){const m=new THREE.InstancedMesh(geo,mat(c),rows.length);rows.forEach(([x,y,z,w,h,d,a],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,a,0);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;m.castShadow=shadow;m.receiveShadow=true;g.add(m);}return g;}};}
+function batch(){const items=new Map();return {box(x,y,z,w,h,d,c,a=0,roll=0){if(w<=0||h<=0||d<=0)return;if(!items.has(c))items.set(c,[]);items.get(c).push([x,y,z,w,h,d,a,roll]);},finish(g,shadow=false){const o=new THREE.Object3D();for(const [c,rows] of items){const m=new THREE.InstancedMesh(geo,mat(c),rows.length);rows.forEach(([x,y,z,w,h,d,a,roll],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,a,roll);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;m.castShadow=shadow;m.receiveShadow=true;g.add(m);}return g;}};}
 function rng(seed){let x=Number(seed)||1;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};}
 function inside(p,x,z){let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit;}return hit;}
 function number(v){const n=parseFloat(v);return Number.isFinite(n)&&n>0?n:null;}
@@ -891,6 +892,10 @@ function makeDetail(n){if(expandedKeys.has(n.profile?.key))return buildExpandedL
 const floors=n.profile?.floors||Math.max(1,Math.min(8,Math.round(h/3.4))),fh=h/floors;
 const step=.5; // Detailed building walls are perimeter masonry, not filled footprints.
 const pitched=n.pitched;if(!measuredRoof(b,n))rows(p,step,(l,r,z)=>{let last=-1,start=l;for(let x=l;x<=r+step*.1;x+=step){let roof= pitched?Math.min(n.roofRise,Math.floor(dist(p,x,z)*.48/.125)*.125):0; if(last<0){last=roof;start=x;}if(roof!==last){b.box((start+x-step)/2,h+last+.10,z,x-start,.40,step,n.profile?.roofColor||n.roofColor||C.roof);start=x;last=roof;}}b.box((start+r)/2,h+last+.10,z,r-start+step,.40,step,n.profile?.roofColor||n.roofColor||C.roof);});
+if(!n.profile){
+ n.exteriorAudit=buildExterior(b,n);
+ return b.finish(new THREE.Group(),true);
+}
 for(let i=1;i<p.length;i++){const a=p[i-1],q=p[i],dx=q[0]-a[0],dz=q[1]-a[1],len=Math.hypot(dx,dz);if(len<.55)continue;const ux=dx/len,uz=dz/len;let nx=-uz,nz=ux;if(inside(p,(a[0]+q[0])/2+nx*.2,(a[1]+q[1])/2+nz*.2)){nx=-nx;nz=-nz;}const angle=-Math.atan2(uz,ux);
 const add=(u,y,w,hh,dep,col,out=0)=>b.box(a[0]+ux*u+nx*out,y,a[1]+uz*u+nz*out,w,hh,dep,col,angle);
 add(len/2,.22,len,.44,.28,C.stone,.07);add(len/2,h-.12,len+.12,.24,.4,C.stone,.12);
@@ -904,7 +909,7 @@ return b.finish(new THREE.Group(),true);}
 
 async function groundModel(group){
  let d=null;try{const res=await fetch('./terrain.json');if(!res.ok)throw Error('no terrain grid');const a=await res.json();if(a.nx<2||a.nz<2||a.offsetCm.length!==a.nx*a.nz||!a.offsetCm.every(Number.isFinite))throw Error('invalid elevation grid');d=a;}catch(e){console.warn('Terrain unavailable; explicit flat fallback',e);}
- function y(x,z){if(!d)return 0;const u=THREE.MathUtils.clamp((x-d.x0)/d.dx,0,d.nx-1),v=THREE.MathUtils.clamp((z-d.z0)/d.dz,0,d.nz-1);const i=Math.min(d.nx-2,Math.floor(u)),j=Math.min(d.nz-2,Math.floor(v)),a=u-i,b=v-j,k=j*d.nx+i,arr=d.offsetCm;return ((arr[k]*(1-a)+arr[k+1]*a)*(1-b)+(arr[k+d.nx]*(1-a)+arr[k+d.nx+1]*a)*b)/100;}
+ const {y,foundation}=surveyGround(d);
  // Combine field paint and venue paving by material, including indexed ribbons.
  let paint=null;
  function paintedSurfaces(generate){
@@ -927,7 +932,7 @@ async function groundModel(group){
  else {const m=new THREE.Mesh(new THREE.BoxGeometry(1120,1.2,1480),mat(C.grass));m.position.y=-.65;m.receiveShadow=true;group.add(m);}
  function surface(p,offset,color){const coords=p.map(([x,z])=>new THREE.Vector2(x,z));if(coords.length>2&&coords[0].equals(coords.at(-1)))coords.pop();if(coords.length<3)return;const triangles=THREE.ShapeUtils.triangulateShape(coords,[]),verts=[];function subdiv(a,b,c,depth=0){const ab=a.distanceTo(b),bc=b.distanceTo(c),ca=c.distanceTo(a);if(Math.max(ab,bc,ca)>5&&depth<13){if(ab>=bc&&ab>=ca){const m=a.clone().add(b).multiplyScalar(.5);subdiv(a,m,c,depth+1);subdiv(m,b,c,depth+1);}else if(bc>=ca){const m=b.clone().add(c).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(a,m,c,depth+1);}else{const m=c.clone().add(a).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(m,b,c,depth+1);}return;}for(const q of [a,b,c])verts.push(q.x,y(q.x,q.y)+offset,q.y);}for(const t of triangles)subdiv(...t.map(i=>coords[i]));if(verts.length)mesh(verts,null,color);}
  function ribbon(p,width,offset,color){if(p.length<2)return;const points=[];for(let i=1;i<p.length;i++){const [x,z]=p[i-1],[a,b]=p[i],len=Math.hypot(a-x,b-z);if(len<.01)continue;const n=Math.ceil(len/1.5);for(let j=0;j<n;j++)points.push([x+(a-x)*j/n,z+(b-z)*j/n]);}points.push(p.at(-1));if(points.length<2)return;const v=[],idx=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;for(const sign of [-1,1]){const x=points[i][0]-dz/l*width/2*sign,z=points[i][1]+dx/l*width/2*sign;v.push(x,y(x,z)+offset,z);}if(i){const k=i*2;idx.push(k-2,k-1,k,k,k-1,k+1);}}mesh(v,idx,color);}
- function foundation(p){if(!d)return 0;const heights=[];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let j=0;j<=n;j++)heights.push(y(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n));}return Math.max(...heights)+.06;}
+
  function skirt(p,top){if(!d)return;const v=[];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,u=a[0]+(b[0]-a[0])*(j+1)/n,w=a[1]+(b[1]-a[1])*(j+1)/n;const ya=y(x,z)-.12,yb=y(u,w)-.12;v.push(x,ya,z,u,yb,w,u,top,w,x,ya,z,u,top,w,x,top,z);}}if(v.length)mesh(v,null,0xaaa18e);}
  return {y,paintedSurfaces,surface,ribbon,foundation,skirt,data:d};
 }
@@ -1046,11 +1051,8 @@ function oldCentreGrounds(group,ground,site,paths,building,buildings=[],roads=[]
 function oldCentreFrame(p,plan){
  const east=photoFront(p,{bearing:273.5675});
  if(!east)throw Error('Old Centre east elevation missing');
- const angle=Math.atan2(east.nx,east.nz),c=Math.cos(angle),s=Math.sin(angle);
- const b=bounds(p.map(([x,z])=>[c*x-s*z,s*x+c*z]));
- const u=(b.minX+b.maxX)/2,v=(b.minZ+b.maxZ)/2;
- const width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
- return {x:c*u+s*v,z:-s*u+c*v,angle,width,depth,sx:width/plan.width,sz:depth/plan.depth};
+ const fit=fitPlan(p,east.nx,east.nz);
+ return {...fit,sx:fit.width/plan.width,sz:fit.depth/plan.depth};
 }
 function assembleOldCentre(site,model,ground,record){
  const {x,z,angle,baseY}=site;
@@ -1075,7 +1077,7 @@ function masonryFinish(group){
  const brick=new Set([0x944e3c,0xa65942,0x995642,0xae6149,0x915041,0x95533e]);
  for(const m of group.children){
    if(!brick.has(m.material.color.getHex()))continue;
-   m.material=m.material.clone();
+   m.material=m.material.clone();m.userData.localFinish=true;
    m.material.onBeforeCompile=shader=>{
      shader.vertexShader='varying vec3 campusPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
        campusPosition=(instanceMatrix*vec4(transformed,1.)).xyz;`);
@@ -1095,6 +1097,15 @@ function masonryFinish(group){
  }
 }
 
+function prepareBuilding(f,ground,profile,evidence,imagery,spec){
+const p=f.points,t=f.tags||{},baseY=ground.foundation(p),fr=frame(p),{x,z}=fr;
+const photoEdge=profile?photoFront(p,profile):null;
+const tagHeight=number(t.height),levels=number(t['building:levels']);const house=['house','residential','detached','apartments'].includes(t.building);const record=evidence?.buildings?.[String(f.id)],roofRecord=(record?.roofGrid&&(!profile||compatibleLandmarkRoof(profile,record,baseY,ground.data?.referenceElevation)))?record:null;const measuredHeight=roofRecord&&ground.data?roofRecord.eaveElevationM-ground.data.referenceElevation-baseY:null;const height=Math.min(40,Math.max(2.5,profile?(roofRecord&&Number.isFinite(measuredHeight)?measuredHeight:profile.height):(Number.isFinite(measuredHeight)&&measuredHeight>2.2?measuredHeight:tagHeight||(levels?levels*3.3:house?6.5:9))));const colorSample=imagery?.buildings?.[String(f.id)]?.roofColorSample;const roofColor=!profile&&/^#[0-9a-f]{6}$/i.test(colorSample||'')?parseInt(colorSample.slice(1),16):null;
+const pitched=profile?.roof==='flat'?false:!['flat','skillion'].includes(t['roof:shape'])&&(!!profile||house||Math.min(fr.w,fr.d)<22||!!t['roof:shape']);const roofRise=Math.min(4,Math.max(1.2,number(t['roof:height'])||Math.min(fr.w,fr.d)*.18));
+let entryEdge=1,best=0;for(let i=1;i<p.length;i++){const d=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(d>best){entryEdge=i;best=d;}}
+if(spec?.front?.i)entryEdge=spec.front.i;
+return {recipe:spec?.recipe,id:f.id,p,x,z,baseY,groundHeight:ground.y,height,pitched,roofRise,entryEdge,evidence:roofRecord,roofColor,estimated:!roofRecord&&!tagHeight,name:profile?.name||t.name||'',profile,photoEdge,angle:photoEdge?Math.atan2(photoEdge.nx,photoEdge.nz):0,detail:null};
+}
 export async function loadCampus(scene,camera,controls,ui,oldBuilding,grounds){
 const response=await fetch('./campus-data.json');if(!response.ok)throw Error('Campus map unavailable');const data=await response.json();if(!data.features?.length)throw Error('Campus map empty');
 const group=new THREE.Group();scene.add(group);const ground=await groundModel(group);const base=batch(),trees=batch();let evidence=null,imagery=null;try{const r=await fetch('./building-evidence.json');if(r.ok)evidence=await r.json();}catch(e){console.warn('Building evidence unavailable',e);}try{const r=await fetch('./imagery-survey.json');if(r.ok)imagery=await r.json();}catch(e){console.warn('Aerial colors unavailable',e);}
@@ -1111,10 +1122,15 @@ const [lat,lon]=data.origin;const hx=(-84.781667-lon)*111320*Math.cos(lat*Math.P
 let old=buildings.find(f=>/^old centre( hall)?$/i.test(f.tags?.name||''));
 if(!old){old=buildings.map(f=>({f,c:frame(f.points)})).filter(o=>o.c.w>=18&&o.c.d>=8&&o.c.w<55&&o.c.d<40).sort((a,b)=>Math.hypot(a.c.x-hx,a.c.z-hz)-Math.hypot(b.c.x-hx,b.c.z-hz))[0]?.f;if(old){const q=frame(old.points);if(Math.hypot(q.x-hx,q.z-hz)>65)old=null;}}
 const nodes=[],named=[];let oldSite=null;
+let catalog=new Map();
+try{
+ const response=await fetch('./building-catalog.json');
+ if(response.ok)catalog=new Map((await response.json()).buildings.map(b=>[b.id,b]));
+}catch(error){console.warn('Building catalog unavailable',error);}
 const newBlocks=batch(),district=new THREE.Group();
 district.name='Residences, campus facilities and athletics';
 const additions=ground.paintedSurfaces(()=>grounds.buildCampus({
- data,ground,b:newBlocks,evidence,frame,inside,photoFront,residenceOutline,dist
+ data,ground,b:newBlocks,evidence,frame,inside,photoFront,residenceOutline,dist,catalog
 }));
 const planting=grounds.plantCanopy({data,evidence,ground,b:newBlocks,...additions,inside,dist,rng,mappedWidth});
 console.info('Estimated canopy after clearance checks:',planting.length);
@@ -1142,10 +1158,8 @@ if(f===old&&oldBuilding){
 // Old Centre has its own solid stepped plinth instead of an open polygon skirt.
 ground.skirt(p,baseY);
 const profile=assigned.get(f),photoEdge=profile?photoFront(p,profile):null;
-const tagHeight=number(t.height),levels=number(t['building:levels']);const house=['house','residential','detached','apartments'].includes(t.building);const record=evidence?.buildings?.[String(f.id)],roofRecord=(record?.roofGrid&&(!profile||compatibleLandmarkRoof(profile,record,baseY,ground.data?.referenceElevation)))?record:null;const measuredHeight=roofRecord&&ground.data?roofRecord.eaveElevationM-ground.data.referenceElevation-baseY:null;const height=Math.min(40,Math.max(2.5,profile?(roofRecord&&Number.isFinite(measuredHeight)?measuredHeight:profile.height):(Number.isFinite(measuredHeight)&&measuredHeight>2.2?measuredHeight:tagHeight||(levels?levels*3.3:house?6.5:9))));const colorSample=imagery?.buildings?.[String(f.id)]?.roofColorSample;const roofColor=!profile&&/^#[0-9a-f]{6}$/i.test(colorSample||'')?parseInt(colorSample.slice(1),16):null;
-const pitched=profile?.roof==='flat'?false:!['flat','skillion'].includes(t['roof:shape'])&&(!!profile||house||Math.min(fr.w,fr.d)<22||!!t['roof:shape']);const roofRise=Math.min(4,Math.max(1.2,number(t['roof:height'])||Math.min(fr.w,fr.d)*.18));
-let entryEdge=1,best=0;for(let i=1;i<p.length;i++){const d=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(d>best){entryEdge=i;best=d;}}
-const n={id:f.id,p,x,z,baseY,groundHeight:ground.y,height,pitched,roofRise,entryEdge,evidence:roofRecord,roofColor,estimated:!roofRecord&&!tagHeight,name:profile?.name||t.name||'',profile,photoEdge,angle:photoEdge?Math.atan2(photoEdge.nx,photoEdge.nz):0,detail:null};
+const n=prepareBuilding(f,ground,profile,evidence,imagery,catalog.get(String(f.id)));
+const {height,pitched,roofRise,roofColor}=n;
 const low=batch();if(!measuredRoof(low,n,true))rows(p,1,(l,r,z)=>{low.box((l+r)/2,height/2,z,r-l+1,height,1,0xa16a55);let start=l,last=-1;for(let x=l;x<=r+.01;x++){const y=pitched?Math.min(roofRise,Math.floor(dist(p,x,z)*.48/.5)*.5):0;if(last<0){start=x;last=y;}if(y!==last){low.box((start+x-1)/2,height+last/2+.15,z,x-start,last+.3,1,profile?.roofColor||roofColor||C.roof);start=x;last=y;}}low.box((start+r)/2,height+last/2+.15,z,r-start+1,last+.3,1,profile?.roofColor||roofColor||C.roof);});
 for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[c,d]=p[i];const len=Math.hypot(c-a,d-b);if(len<1)continue;const angle=-Math.atan2(d-b,c-a);let nx=-(d-b)/len,nz=(c-a)/len;if(inside(p,(a+c)/2+nx*.3,(b+d)/2+nz*.3)){nx=-nx;nz=-nz;}const floors=Math.max(1,Math.min(8,Math.round(height/3.4))),bays=Math.max(1,Math.round(len/3.2));for(let j=0;j<floors;j++)for(let k=0;k<bays;k++){if(len<2)continue;const t=(k+.5)/bays;low.box(a+(c-a)*t+nx*.54,(j+.55)*height/floors,b+(d-b)*t+nz*.54,Math.min(1.1,len/bays*.5),Math.min(1.55,height/floors*.5),.18,C.glass,angle);}low.box((a+c)/2,height-.15,(b+d)/2,len,.27,.32,C.stone,angle);}
 n.low=low.finish(new THREE.Group());n.low.position.y=baseY;group.add(n.low);if(n.profile&&n.photoEdge&&!expandedKeys.has(n.profile.key)){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}nodes.push(n);if(n.name)named.push(n);
@@ -1160,8 +1174,22 @@ if(oldSite&&oldBuilding){
  console.info('Restored Old Centre landscape:',oldSite.landscape.hedges.length,'hedge runs;',oldSite.landscape.trees.length,'mature trees;',oldSite.landscape.skipped.length,'conflicts or duplicates');
 }
 named.sort((a,b)=>a.name.localeCompare(b.name));ui.select.replaceChildren(new Option('Choose mapped landmark',''));named.forEach((n,i)=>ui.select.add(new Option((n.profile?'★ ':'')+n.name,String(i))));
-let walkPoint=null;
-function focus(n,side=1,straight=false){if(!n)return;walkPoint=null;scene.fog.near=950;scene.fog.far=2120;
+let walkPoint=null,inspection=null;
+function inspectBuilding(id){
+ const item=catalog.get(id);
+ if(!item)return false;
+ const n=nodes.find(n=>String(n.id)===id);
+ inspection=n;
+ if(n&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY;group.add(n.detail);n.low.visible=false;}
+ const {center:[x,z],front:{nx,nz},height:h,dimensions:{width:w,depth:d}}=item;
+ const range=Math.max(w*1.4/camera.aspect,d*.65+1.5*h,21);
+ controls.target.set(x,item.baseY+h*.39,z);
+ camera.position.set(x+range*(nx+nz*.37),item.baseY+h+range*.51,z+range*(nz-nx*.37));
+ controls.update();walkPoint=item.walk;
+ ui.status.textContent=item.name+' · '+item.front.method;
+ return true;
+}
+function focus(n,side=1,straight=false){if(!n)return;inspection=null;walkPoint=null;scene.fog.near=950;scene.fog.far=2120;
 if(n.extra){
  const k=Math.min(2.2,Math.max(1,1.1/camera.aspect));
  controls.target.set(n.x,n.baseY+n.height,n.z);
@@ -1205,10 +1233,11 @@ explore.append(menu);
 ui.select.onchange=()=>{if(ui.select.value!=='')focus(named[Number(ui.select.value)]);};
 let tick=0;function update(pos){if(++tick%15!==0)return;const anchor=pos||camera.position;
  const nearQuad=Math.hypot(anchor.x+94,anchor.z-108)<5&&camera.position.distanceTo(anchor)<300;
- const ranked=nodes.map(n=>({n,d:Math.hypot(n.x-anchor.x,n.z-anchor.z)})).filter(o=>o.d<95&&camera.position.y-ground.y(camera.position.x,camera.position.z)<95&&camera.position.distanceTo(new THREE.Vector3(anchor.x,ground.y(anchor.x,anchor.z),anchor.z))<160).sort((a,b)=>(a.d-(a.n.profile?22:0))-(b.d-(b.n.profile?22:0))).slice(0,6);const wanted=new Set(ranked.map(o=>o.n));
+ const ranked=nodes.map(n=>({n,d:Math.hypot(n.x-anchor.x,n.z-anchor.z)})).filter(o=>o.d<95&&camera.position.y-ground.y(camera.position.x,camera.position.z)<95&&camera.position.distanceTo(new THREE.Vector3(anchor.x,ground.y(anchor.x,anchor.z),anchor.z))<160).sort((a,b)=>(a.d-(a.n.profile?22:0))-(b.d-(b.n.profile?22:0))).slice(0,6);const wanted=new Set(ranked.map(o=>o.n));if(inspection)wanted.add(inspection);
  if(nearQuad)for(const n of nodes)if(['nevin','cooper','lamotte','stevenson'].includes(n.profile?.key))wanted.add(n);
  let built=0;for(const n of nodes){if(n.profile&&n.detail&&!expandedKeys.has(n.profile.key)){n.low.visible=false;continue;}if(wanted.has(n)){if(!n.detail&&built<1){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);built++;}if(n.detail){n.detail.visible=true;n.low.visible=false;}}else{n.low.visible=true;if(n.detail){n.detail.traverse(o=>{if(o.isInstancedMesh)o.dispose();});group.remove(n.detail);n.detail=null;}}}}
 function oldQuad(){
+ inspection=null;
  walkPoint={x:-99,z:109,yaw:1.57};
  const halls=nodes.filter(n=>['nevin','cooper','lamotte','stevenson'].includes(n.profile?.key));
  if(halls.length!==4)return;
@@ -1224,11 +1253,42 @@ function oldQuad(){
  ui.status.textContent='Old Quad · Nevin, Cooper-Ganfield, LaMotte-Tyler and Stevenson-Vinson';
 }
 function blocked(x,z){return additions.obstacles.some(p=>inside(p,x,z))||nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&inside(n.p,x,z))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
-console.info('CentreCraft Old Centre placement:',oldSite?.match,oldSite?.x,oldSite?.z,'mapped buildings:',nodes.length);return {group,oldSite,oldQuad,walkStart:()=>walkPoint,groundHeight:ground.y,terrain:ground.data,evidence,hasLandmark(key){return named.some(n=>(n.profile?.key||n.key)===key);},focusLandmark(key){const n=named.find(n=>(n.profile?.key||n.key)===key);if(n){ui.select.value=String(named.indexOf(n));focus(n);}},buildingCount:nodes.length+additions.built.length+(oldSite?1:0),update,blocked,focusOld(side=1,straight=false){focus(oldSite,side,straight);},show(){walkPoint=null;controls.maxDistance=1700;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=1650;scene.fog.far=2900;const scale=Math.min(1.63,Math.max(1,1.08/camera.aspect));
+console.info('CentreCraft Old Centre placement:',oldSite?.match,oldSite?.x,oldSite?.z,'mapped buildings:',nodes.length);return {group,oldSite,oldQuad,inspectBuilding,walkStart:()=>walkPoint,groundHeight:ground.y,terrain:ground.data,evidence,hasLandmark(key){return named.some(n=>(n.profile?.key||n.key)===key);},focusLandmark(key){const n=named.find(n=>(n.profile?.key||n.key)===key);if(n){ui.select.value=String(named.indexOf(n));focus(n);}},buildingCount:nodes.length+additions.built.length+(oldSite?1:0),update,blocked,focusOld(side=1,straight=false){focus(oldSite,side,straight);},show(){walkPoint=null;inspection=null;controls.maxDistance=1700;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=1650;scene.fog.far=2900;const scale=Math.min(1.63,Math.max(1,1.08/camera.aspect));
  const portrait=camera.aspect<.86;
  camera.position.set(portrait?14:638,portrait?1020*scale:711,portrait?795:343);
  controls.target.set(0,0,portrait?110:142);
  ui.select.value='';document.querySelector('#selectedPhoto').hidden=true;
  document.querySelector('#elevationRefs').replaceChildren();
  controls.update();ui.status.textContent=ground.data?'Measured terrain · mapped streets and paths':'Flat fallback · elevation data unavailable';}};
+}
+
+// Build a single subject with the same generators and local grade used on campus.
+// The workshop translates its origin only after construction in site coordinates.
+export function isolate(record,{data,ground,evidence,imagery,grounds,buildOldCentre,oldPlan}){
+ const {id}=record,feature=data.features.find(f=>f.kind==='building'&&String(f.id)===id);
+ const batchForSubject=batch();
+ if(id==='862174546'){
+   const fit=oldCentreFrame(feature.points,oldPlan);
+   const model=new THREE.Group();
+   model.scale.set(fit.sx,1,fit.sz);
+   model.userData.rebuild=opts=>{
+     const box=(x,y,z,w,h,d,color,roll=0)=>batchForSubject.box(x,y,z,w,h,d,color,0,roll);
+     model.userData.audit=buildOldCentre(box,opts);
+     batchForSubject.finish(model,true);
+   };
+   assembleOldCentre({...fit,baseY:ground.foundation(feature.points)},model,ground,evidence.buildings[id]);
+   return model;
+ }
+ if(record.kind==='Family'||record.kind==='Athletics'){
+   grounds.buildCampus({data,ground,b:batchForSubject,evidence,frame,inside,photoFront,residenceOutline,dist,
+      only:id,catalog:new Map([[id,record]])});
+   const model=batchForSubject.finish(new THREE.Group(),true);
+   masonryFinish(model);
+   return model;
+ }
+ const profile=profiles.find(p=>p.id===id);
+ const n=prepareBuilding(feature,ground,profile,evidence,imagery,record);
+ const model=makeDetail(n);
+ model.position.y=n.baseY;
+ return model;
 }

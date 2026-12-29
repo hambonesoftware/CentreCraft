@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Building workshop · CentreCraft</title>
+<style>
+:root{font:15px/1.5 system-ui,sans-serif;color:#1c302b;background:#f8f7f1;--line:#d6dbd4;--green:#193d34;--paper:#fffef9;--gold:#e6b956}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}a{color:#23614e;text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+header{display:flex;align-items:center;gap:18px;padding:0 3.3vw;background:var(--green);height:68px;color:white}header a{text-decoration:none;color:inherit}
+.brand{display:flex;align-items:center;gap:10px;font:bold 24px Georgia,serif}.brand svg{width:34px;color:var(--gold)}
+header span{border-left:1px solid #ffffff4d;padding-left:18px;color:#e1e9df}
+header a:last-child{margin-left:auto;color:#ffde92;font-size:14px}
+main{max-width:1720px;margin:auto}button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:9px 12px;min-width:0}
+button,select{cursor:pointer}button:hover{background:#f1ede2}button:disabled{cursor:default;color:#969d96}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ddae39;outline-offset:3px}
+#find{display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,210px) minmax(160px,1.2fr) auto auto;align-items:center;gap:10px;padding:18px 3.3vw;border-bottom:1px solid var(--line)}
+#position{font:13px ui-monospace,monospace;color:#55655d}#step{display:flex;gap:5px}#step button{padding:9px 14px}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,28vw,445px)}
+#scene{min-width:0;align-self:start;position:sticky;top:0}
+#title{padding:26px 3.3vw 18px;display:flex;gap:16px;align-items:center;justify-content:space-between}
+small,h3{font:600 11px/1.45 system-ui;letter-spacing:.115em;text-transform:uppercase;color:#50665e}
+h1{font:normal clamp(25px,2.55vw,43px)/1.14 Georgia,serif;margin-top:6px;overflow-wrap:anywhere}h2{font:normal 23px Georgia;margin-bottom:14px}
+#walk{border-radius:8px;background:var(--green);color:white;text-decoration:none;font-size:14px;white-space:nowrap;padding:11px 15px}
+#stage{position:relative;width:100%;height:clamp(360px,54vh,810px);background:#e5e8e3;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+#views{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:16px 2vw}
+#views button{font-size:14px;min-width:66px;padding:7px 12px}#views [aria-pressed=true]{background:#214a40;color:white;border-color:#214a40}
+#keys{text-align:center;font-size:13px;color:#5a665e;margin:0 16px 24px}
+#measure{display:flex;justify-content:space-evenly;align-items:center;padding:17px 0;border-block:1px solid var(--line)}
+#measure span{display:block;font-size:13px;color:#526159}#measure strong{font-size:18px;font-weight:550;font-variant-numeric:tabular-nums}
+aside{background:var(--paper);border-left:1px solid var(--line);padding:27px clamp(18px,2vw,36px);min-height:calc(100vh - 148px);font-size:14px}
+aside section+section{border-top:1px solid var(--line);padding-top:20px;margin-top:22px}
+aside p{margin-top:9px;color:#394e46}aside a{display:block;margin:7px 0;overflow-wrap:anywhere}
+#map{width:100%;height:149px;margin:10px auto 4px;display:block;background-color:#f2f4ef;background-image:radial-gradient(#d5dcd1 .8px,transparent .8px);background-size:13px 13px;border-radius:8px}
+#map polygon{fill:#cedbd0;stroke:#2b5545;stroke-width:1.6}#map line{stroke:#b77017;stroke-width:5;stroke-linecap:round}
+#maptext{font-size:12px;color:#5b645d}#checklist{padding-left:20px;margin:10px 0;color:#624820}li{padding-left:2px;margin-top:5px}
+#note{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#3f5047}#note[hidden]{display:none}
+#figure{position:absolute;top:14px;left:18px;color:#4b5952;font:12px ui-monospace,monospace;pointer-events:none}
+#download{margin-top:10px;font-size:13px;padding:8px 12px}
+#empty{color:#975212;padding:10px 3.3vw}#evidence img{max-width:100%;height:auto}#evidence p{font-size:13px}
+@media(max-width:950px){#layout{grid-template-columns:minmax(0,1fr) 298px}#find{grid-template-columns:1fr 1fr auto}#choice{grid-column:1/3;grid-row:2}#step{grid-row:2;justify-self:end}#position{text-align:right}#title{flex-wrap:wrap}#views button{min-width:0}}
+@media(max-width:740px){header{gap:9px;height:58px}.brand{font-size:19px;gap:6px}.brand svg{width:25px}header span{font-size:12px;padding-left:9px}header a:last-child{font-size:12px}#layout{display:block}#scene{position:static}#stage{height:clamp(290px,45vh,490px)}aside{min-height:0;border-top:1px solid var(--line);padding:21px}#find{padding:12px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}#find input,#find select{font-size:13px;padding:10px 6px}#position{font-size:11px}#step button{padding:7px 10px}#title{padding:14px;flex-wrap:nowrap;gap:6px}#walk{font-size:12px;padding:9px}h1{font-size:23px}small{font-size:10px}#measure strong{font-size:15px}#measure span{font-size:11px}#views{gap:4px;padding:12px 4px}#views button{font-size:12px;padding:8px 9px}#keys{margin-bottom:14px}#measure{padding:13px 0}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<header><a class="brand" href="./"><svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M2 13 20 3l18 10v2H2zm3 4h4v15H5zm9 0h4v15h-4zm8 0h4v15h-4zm9 0h4v15h-4zM2 34h36v3H2z"/></svg>CentreCraft</a><span>Building workshop</span><a href="./">Campus ↗</a></header>
+<main>
+<div id="find">
+ <input type="search" placeholder="Search by name or ID" aria-label="Search by name or ID" id="search">
+ <select id="filter" aria-label="Filter buildings"><option value="">All buildings</option><option value="refs">With references</option><option value="compared">Compared views</option><option value="pending">Awaiting comparison</option><option value="missing">Needs photographs</option><option value="inferred">Inferred entrance</option><option value="roof">Check roof</option><option>Landmark</option><option>Family</option><option>Athletics</option><option>Procedural</option></select>
+ <select id="choice" aria-label="Choose a building"></select>
+ <span id="position" aria-live="polite"></span>
+ <div id="step"><button aria-label="Previous building" id="prev">←</button><button aria-label="Next building" id="next">→</button></div>
+</div>
+<p id="empty" hidden>No matching buildings. Try a different filter or search term.</p>
+<div id="layout">
+<div id="scene">
+ <div id="title"><div><small id="kind"></small><h1 id="name">Building workshop</h1></div><a id="walk" hidden>Walk here ↗</a></div>
+ <div id="stage"><canvas aria-label="Interactive 3D exterior"></canvas><div id="figure"></div><div id="note" role="status">Preparing the model…</div></div>
+ <div id="views" role="group" aria-label="Inspection views"></div>
+ <p id="keys">Drag to orbit · Scroll or pinch to zoom · Choose a view to reset</p>
+ <div id="measure"></div>
+</div>
+<aside>
+ <section><h2>Building record</h2><h3>Plan and orientation</h3>
+ <svg id="map" viewBox="0 0 270 150" role="img" aria-label="Footprint with front edge highlighted"></svg>
+ <div id="maptext"></div><p id="orientation"></p><p id="dimensions"></p></section>
+ <section><h3>Reference material</h3><div id="evidence"></div><p id="observation"></p></section>
+ <section><h3>View comparisons</h3><div id="comparisons"></div></section>
+ <section><h3>Review notes</h3><p id="assumptions"></p><ul id="checklist"></ul></section>
+ <section><h3>Model details</h3><p id="generator"></p><button id="download">Save building record ↓</button>
+ <a href="https://github.com/hambonesoftware/CentreCraft/blob/main/WORKFLOW.md">Reconstruction guide ↗</a>
+ <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></section>
+</aside>
+</div></main><script type="module" src="./workshop.mjs"></script></body></html>

@@ -18,17 +18,18 @@ function letters(text,pixel,fn){
  }));
 }
 
-export function buildAthletics({data,place,ground,stop,obstacles,skipIds}){
+export function buildAthletics({data,place,ground,stop,obstacles,skipIds,structures}){
  // Retire former stadium/press box blocks and plain pitch polygons.
  for(const id of [862174552,862174553,862174555,862174556,224615002,224615007,862174549,862174587,862174588,862174589,1363914411])skipIds.add(String(id));
  const angle=-.095;
- function pad(x,z,a,w,d){
+ function pad(x,z,a,w,d,id,name,height,front=a){
    const ring=place(x,z,a).rect(0,0,w,d),y=ground.foundation(ring);
    obstacles.push(ring);ground.skirt(ring,y);
-   return place(x,z,a,y);
+   structures.push({id,name,height,front,p:ring});
+   return place(x,z,a,y,id);
  }
- function kiosk(x,z,w,d,h,a,club=false){
-   const {box}=pad(x,z,a,w,d);
+ function kiosk(x,z,w,d,h,a,id,name,club=false){
+   const {box}=pad(x,z,a,w,d,id,name,h);
    box(0,h/2,0,w,h,d,brick);
    box(0,h+.08,0,w+.45,.24,d+.45,white);
    box(0,h+.48,0,2.6,.6,2.25,silver);
@@ -60,7 +61,7 @@ export function buildAthletics({data,place,ground,stop,obstacles,skipIds}){
  const url='https://centrecolonels.com/facilities/champions-hall/20';
  const photo='Photo and aerial reference · estimated dimensions';
  // East-facing glazed lobby, natatorium, service walls and the raised four roof banks.
- const hall=pad(-11,199,pi/2+angle,54,74),box=hall.box;
+ const hall=pad(-11,199,pi/2+angle,54,74,'champions','Champions Hall',15.3),box=hall.box;
  box(0,5.93,-16,54,11.86,42,brick);
  for(const s of [-1,1]){
    box(s*26.79,5.93,20.9,.42,11.86,32.2,brick);
@@ -121,7 +122,7 @@ export function buildAthletics({data,place,ground,stop,obstacles,skipIds}){
    box(u,.95,40.5,1.91,.49,1.06,0x567040);
  }
  // Clear-span fieldhouse, aligned to the natatorium. The stepped roof ridge runs north/south.
- const [fx,fz]=hall.pos(-75.5,0),house=pad(fx,fz,angle,74,97);
+ const [fx,fz]=hall.pos(-75.5,0),house=pad(fx,fz,angle,74,97,'fieldhouse','Champions Hall · fieldhouse',18.6);
  const hb=house.box;
  hb(0,6.22,0,74,12.44,97,0xb5b5ac);hb(0,1.44,0,74.23,2.88,97.2,brick);
  for(let i=0;i<40;i++){
@@ -140,7 +141,8 @@ export function buildAthletics({data,place,ground,stop,obstacles,skipIds}){
  stop('champions','Champions Hall',25,201,49,2.19,15,5.8,[43.5,199],photo,url);
  stop('fieldhouse','Champions Hall · fieldhouse',fx,fz,116,-.73,60,7,[-20,342],photo,url);
  // Bell Tower. The centre remains passable between the four masonry legs.
- const bell=place(39.5,159.5,angle),tb=bell.box;
+ const bell=place(39.5,159.5,angle,undefined,'bell'),tb=bell.box;
+ structures.push({id:'bell',name:'Bell Tower',height:19.7,front:angle+pi/2,p:bell.rect(0,0,5.6,5.6)});
  ground.surface(arc(39.5,159.5,19.8),.087,0xb79f8b);
  for(const r of [5,13,19])bell.line(arc(0,0,r),.51,.132,white);
  for(let i=0;i<8;i++){
@@ -160,7 +162,7 @@ export function buildAthletics({data,place,ground,stop,obstacles,skipIds}){
  tb(0,19.03,0,.13,1.31,.13,gold);
  for(let side=0;side<4;side++){
    const a=angle+side*pi/2;
-   const clock=place(39.5,159.5,a).box;
+   const clock=place(39.5,159.5,a,undefined,'bell').box;
    for(let j=-13;j<=13;j++){
      const w=Math.sqrt(1.45**2-(j*.106)**2)*2;
      clock(0,12.56+j*.106,2.49,w,.112,.14,steel);
@@ -182,14 +184,15 @@ export function buildAthletics({data,place,ground,stop,obstacles,skipIds}){
    for(const h of [4.18,4.86])box(0,h,0,.65,.1,.65,black);
    box(0,4.99,0,.34,.19,.34,steel);
  }
+ const stageBox=place(39.5,159.5,angle).box;
  for(let j=0;j<3;j++){
    const rad=15+j*1.55;
    for(let i=0;i<16;i++){
      const a=.28+.056*i;
      const x=rad*Math.sin(a),z=rad*Math.cos(a);
      const h=ground.y(...bell.pos(x,z))-bell.y;
-     tb(x,h+.31,z,rad*.056,.6,1.15,stone,a);
-     tb(x,h+.62,z,rad*.056,.09,1.19,white,a);
+     stageBox(x,h+.31,z,rad*.056,.6,1.15,stone,a);
+     stageBox(x,h+.62,z,rad*.056,.09,1.19,white,a);
    }
  }
  stop('bell','Bell Tower & outdoor stage',39.5,159.5,33,1.05,15,8,[70,158],photo,url);
@@ -238,7 +241,7 @@ function stadium({pad,place,ground,stop,kiosk,mast,angle}){
  const mark=arc(0,0,5.6,.65,2*pi-.65);
  f.line(mark,3.1,.284,black);f.line(mark,2.47,.31,gold);f.line(mark,1.63,.34,white);
  // Lower concourse, risers, aluminum benches, aisles and railing uprights.
- const [gx,gz]=f.pos(-54,0),stand=pad(gx,gz,angle,18.6,87);
+ const [gx,gz]=f.pos(-54,0),stand=pad(gx,gz,angle,18.6,87,'862174553','Andy Frye Stadium stands',9.8,pi/2+angle);
  for(let row=0;row<23;row++){
    const u=8.93-.8*row,h=.61+row*.397;
    stand.box(u,h/2,0,.81,h,87,stone);
@@ -251,9 +254,9 @@ function stadium({pad,place,ground,stop,kiosk,mast,angle}){
  }
  for(const s of [-1,1]){
    for(let i=0;i<23;i++)stand.box(8.93-i*.8,1.4+i*.397,s*43.42,.81,.85,.11,silver);
-   kiosk(...f.pos(-54,s*58.3),21,27.8,5.05,angle,true);
+   kiosk(...f.pos(-54,s*58.3),21,27.8,5.05,angle,s<0?'north-pavilion':'south-pavilion',s<0?'North stadium pavilion':'South stadium pavilion',true);
  }
- const booth=pad(...f.pos(-67.2,0),angle,7.2,44);
+ const booth=pad(...f.pos(-67.2,0),angle,7.2,44,'862174552','Herb McGuire Press Box',13.54,pi/2+angle);
  booth.box(0,6.03,0,7.2,12.06,44,brick);
  booth.box(0,12.15,0,9.18,.5,46,white);
  for(let j=-10;j<=10;j++){
@@ -293,9 +296,9 @@ function fields({data,place,ground,stop,kiosk,mast}){
  soccer(-48,430,.029,63,99,'South Campus Field','south');
  soccer(286,172,pi/2-.045,49,97,'College Street Field','college');
  for(const s of [-1,1])for(const i of [-1,0,1])mast(159+s*41,458+i*51,-s*pi/2,18);
- kiosk(104,458,12,6,5.2,pi/2,true);
+ kiosk(104,458,12,6,5.2,pi/2,'862174555','Henry W. Sanders Press Box',true);
  for(let i=0;i<7;i++){
-   const f=place(115-i*.94,458);
+   const f=place(115-i*.94,458,0,undefined,'862174556');
    f.box(0,.29+i*.19,0,.96,.58+i*.38,29,stone);
    for(const z of [-9.7,0,9.7])f.box(0,.72+i*.38,z,.69,.22,8.92,silver);
  }
@@ -369,8 +372,8 @@ function fields({data,place,ground,stop,kiosk,mast}){
  diamond(0,514,0,65,18.29,'softball','Softball Field');
  diamond(184,615,-.285,102,27.43,'fishman','Fishman Park · Gary Wright Field');
  stop('parsons','Parsons Center · Sutcliffe annex',157,143,41,1.26,16,4,[170,142],'Sutcliffe annex · entrance location estimated','https://centre.edu/about/offices/student-health');
- kiosk(-30,504,18,15,4.3,pi/2);
- kiosk(-99,445,16,11,4.15,pi/2);
+ kiosk(-30,504,18,15,4.3,pi/2,'softball-development','Softball Player Development Center');
+ kiosk(-99,445,16,11,4.15,pi/2,'athletics-grounds','Athletics Grounds Building');
  const cage=place(-98,463);
  cage.line(arc(0,0,1.24),.22,.18);
  for(let i=0;i<=12;i++){

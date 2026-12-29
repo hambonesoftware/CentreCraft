@@ -8,7 +8,7 @@ class Group{constructor(){this.children=[];}add(x){this.children.push(x);}}
 class Object3D{constructor(){this.position={set:(...a)=>this.pos=a};this.scale={set:(...a)=>this.scl=a};this.rotation={set:(...a)=>this.rot=a};}updateMatrix(){this.matrix=[...this.pos,...this.scl,...this.rot];}}
 class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setMatrixAt(i,m){assert(m.every(Number.isFinite),'nonfinite transform');assert(m.slice(3,6).every(x=>x>0),'invalid scale');count++;}}
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
-let source=fs.readFileSync('campus.js','utf8').replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
+let source=fs.readFileSync('campus.js','utf8').replace('./facade.mjs',new URL('../facade.mjs',import.meta.url).href).replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
 source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre};';
 globalThis.__mockThree=mock;
 const {profiles,elevationSpecs,photoFront,buildSurveyShell,buildOlinHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));

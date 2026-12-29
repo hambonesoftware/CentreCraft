@@ -20,13 +20,15 @@ jobs:
         run: |
           test -s index.html
           mkdir -p _site
-          cp index.html campus.js old-centre.mjs grounds.mjs sports.mjs survey.html evidence.html _site/
+          cp index.html campus.js old-centre.mjs grounds.mjs sports.mjs facade.mjs workshop.html workshop.mjs survey.html evidence.html _site/
           touch _site/.nojekyll
       - name: Validate JavaScript modules
         run: |
           cp campus.js /tmp/campus.mjs
           node --check /tmp/campus.mjs
           node --check old-centre.mjs
+          node --check facade.mjs
+          node --check workshop.mjs
           python3 -c "from pathlib import Path; s=Path('index.html').read_text(); Path('/tmp/index.mjs').write_text(s.split('<script type=\"module\">')[1].split('</script>')[0])"
           node --check /tmp/index.mjs
       - name: Fetch geographic campus data
@@ -48,6 +50,10 @@ jobs:
         timeout-minutes: 8
         run: |
           python3 scripts/acquire-imagery.py _site
+      - name: Build and check all exterior profiles
+        run: |
+          node scripts/test-facade.mjs
+          node scripts/buildings.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

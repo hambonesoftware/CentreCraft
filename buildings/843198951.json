@@ -1,0 +1,7 @@
+{
+  "id": "843198951",
+  "recipe": {"heading": 0, "floors": 2, "bays": 9, "dormers": 5},
+  "observed": "The mapped long wall faces the courtyard south of Wiseman.",
+  "assumptions": "Two storeys, nine front bays and five dormers are a working interpretation. Check both elevations against current photographs.",
+  "expect": {"width":27.3,"depth":14.5}
+}

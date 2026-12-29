@@ -1,0 +1,43 @@
+{
+  "id": "862174546",
+  "references": [
+    [
+      "Front · east elevation",
+      "https://commons.wikimedia.org/wiki/File:Old_Centre,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972946860.jpg"
+    ],
+    [
+      "Portico detail",
+      "https://commons.wikimedia.org/wiki/File:Old_Centre,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972947315.jpg"
+    ],
+    [
+      "Rear · west elevation",
+      "https://commons.wikimedia.org/wiki/File:Old_Centre,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972948160.jpg"
+    ],
+    [
+      "West addition",
+      "https://commons.wikimedia.org/wiki/File:Old_Centre,_Centre_College,_Walnut_Street,_Danville,_KY_-_51971381717.jpg"
+    ],
+    [
+      "Historic American Buildings Survey",
+      "https://www.loc.gov/resource/hhh.ky0145.photos/?st=brief"
+    ]
+  ],
+  "observed": "Six east portico columns, four on the west. The full plan includes the projecting porches.",
+  "assumptions": "Wing roof intersections, concealed returns, grades at the steps and landscape details remain approximate.",
+  "expect": {
+    "width": 43.08,
+    "depth": 22.24,
+    "openings": 38,
+    "columns": 10
+  },
+  "comparisons": {
+    "front": {
+      "reference": 1,
+      "note": "Compared six portico columns, the triangular pediment and upper sash rhythm. The model simplifies the capitals and cornice."
+    },
+    "rear": {
+      "reference": 2,
+      "note": "Compared the narrower four-column porch and grouped windows. The tree obscures part of the entry in the photo."
+    }
+  }
+}
