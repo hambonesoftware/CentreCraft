@@ -81,10 +81,11 @@ Install Playwright for development and run these commands with the preview serve
 ~~~powershell
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
+node scripts/capture.mjs --check
 node scripts/capture.mjs old wiseman 338823243
 ~~~
 
-The command writes six 2560 × 1440 PNGs and the source record for each subject under `qa/captures/ID/`. Use `--all` instead of keys for the complete inventory. Allow time and storage for six images per building. `CENTRECRAFT_URL` can point at a deployed preview with a trailing slash. `BROWSER_CHANNEL` can select an installed browser such as msedge. Captures do not update comparison notes automatically.
+The `--check` pass selects every record in WebGL and checks the renderer for errors without saving images. The final command writes six 2560 × 1440 PNGs and the source record for each subject under `qa/captures/ID/`. Use `--all` instead of keys for the complete inventory. Allow time and storage for six images per building. `CENTRECRAFT_URL` can point at a deployed preview with a trailing slash. `BROWSER_CHANNEL` can select an installed browser such as msedge. Captures do not update comparison notes automatically.
 
 ## 5. Publish and verify
 

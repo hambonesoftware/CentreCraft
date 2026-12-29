@@ -5,12 +5,13 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
 const ids=process.argv.slice(2);
-assert(ids.length,'Pass one or more visit keys or IDs, or --all');
+assert(ids.length,'Pass one or more visit keys or IDs, --all or --check');
+const check=ids.length===1&&ids[0]==='--check';
 const base=new URL(process.env.CENTRECRAFT_URL||'http://127.0.0.1:4183/');
 const response=await fetch(new URL('building-catalog.json',base));
 assert(response.ok,'Build the catalog before capturing');
 const {buildings}=await response.json();
-const selected=ids.includes('--all')?buildings:ids.map(id=>{
+const selected=check||ids.includes('--all')?buildings:ids.map(id=>{
  const record=buildings.find(b=>b.id===id||b.key===id);
  assert(record,'Unknown building '+id);
  return record;
@@ -18,13 +19,31 @@ const selected=ids.includes('--all')?buildings:ids.map(id=>{
 const {chromium}=await import(process.env.PLAYWRIGHT_PATH?pathToFileURL(process.env.PLAYWRIGHT_PATH).href:'playwright');
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,headless:true});
 try{
- const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1.6});
+ const page=await browser.newPage(check?{viewport:{width:840,height:680}}:{viewport:{width:1600,height:1000},deviceScaleFactor:1.6});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(/Shader Error|INVALID_OPERATION|context lost/i.test(m.text()))errors.push(m.text());});
  await page.goto(new URL('workshop.html',base).href);
  const stage=page.locator('#stage');
  await page.waitForSelector('#stage[data-ready]',{timeout:90000});
+ if(check){
+   const options=await page.locator('#choice option').evaluateAll(list=>list.map(o=>o.value));
+   assert.deepEqual(options.slice().sort(),buildings.map(b=>b.id).sort(),'Catalog/menu mismatch');
+   for(let i=0;i<options.length;i+=20){
+     const failed=await page.evaluate(ids=>{
+       const choice=document.querySelector('#choice'),stage=document.querySelector('#stage');
+       const gl=stage.querySelector('canvas').getContext('webgl2');
+       return ids.filter(id=>{
+         choice.value=id;
+         choice.dispatchEvent(new Event('change'));
+         return stage.dataset.ready!==id+':Orbit'||gl.isContextLost()||gl.getError()!==gl.NO_ERROR;
+       });
+     },options.slice(i,i+20));
+     assert.deepEqual(failed,[],'Failed to render '+failed.join(', '));
+     assert.deepEqual(errors,[]);
+   }
+   console.log('Checked '+options.length+' workshop models in WebGL.');
+ }else{
  // Use a consistent 2560 x 1440 canvas, including on a smaller physical monitor.
  await page.addStyleTag({content:'#stage{position:fixed;inset:0;width:1600px;height:900px;z-index:10}#figure{display:none}#scene{position:static}'});
  await page.waitForFunction(()=>document.querySelector('canvas').width===2560&&document.querySelector('canvas').height===1440);
@@ -42,5 +61,6 @@ try{
    }
    await fs.writeFile(dir+'/record.json',JSON.stringify(r,null,2)+'\n');
    console.log('Captured six views of '+r.name+' in '+dir);
+ }
  }
 }finally{await browser.close();}
