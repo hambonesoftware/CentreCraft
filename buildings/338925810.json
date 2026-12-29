@@ -1,0 +1,29 @@
+{
+  "id": "338925810",
+  "references": [
+    ["North elevation · Warren LeMay", "https://commons.wikimedia.org/wiki/File:Crounse_Hall,_Centre_College,_Walnut_Street,_Danville,_KY.jpg"],
+    ["Portico and building history · Warren LeMay", "https://commons.wikimedia.org/wiki/File:Crounse_Hall,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972975815.jpg"],
+    ["Roof plan · KyFromAbove, Kentucky Division of Geographic Information", "https://hambonesoftware.github.io/CentreCraft/reference-images/338925810.jpg"]
+  ],
+  "observed": "The north portico has two pairs of columns and a tall arched entry. Two narrower arches flank it on each side. Three pediments distinguish the front addition from the lower library block.",
+  "assumptions": "Side and rear elevations still need photographs. Slit-window counts and spacing, the pediment height and roof equipment are inferred. The plaza sculpture is omitted.",
+  "expect": {
+    "width": 56.35,
+    "depth": 56.25,
+    "columns": 4,
+    "arches": 5,
+    "gables": 3,
+    "doors": 1,
+    "vents": 10
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compared the wider gap between the inner columns, the five arched openings, the three gables and the groups of upper windows. Trim, roundels and lettering are simplified."
+    },
+    "roof": {
+      "reference": 2,
+      "note": "Compared the stepped front roof and the separate hipped ring enclosing a rectangular mechanical court. Ridge intersections and slopes are approximate."
+    }
+  }
+}

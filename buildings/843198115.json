@@ -1,0 +1,41 @@
+{
+  "id": "843198115",
+  "references": [
+    ["East steps and lettering · Wehr Constructors", "https://wehrconstructors.com/wp-content/uploads/2021/10/Centre-College-3-scaled.jpg"],
+    ["South elevation · Wehr Constructors", "https://wehrconstructors.com/wp-content/uploads/2021/10/Centre-College-6-scaled.jpg"],
+    ["Northwest corner · Wehr Constructors", "https://wehrconstructors.com/wp-content/uploads/2021/10/Centre-College-8-scaled.jpg"],
+    ["Pendulum pavilion · Wehr Constructors", "https://wehrconstructors.com/wp-content/uploads/2021/10/Centre-College-11-scaled.jpg"],
+    ["Roof plan · KyFromAbove, Kentucky Division of Geographic Information", "https://hambonesoftware.github.io/CentreCraft/reference-images/843198115.jpg"]
+  ],
+  "observed": "Six columns span the east steps. A glazed entrance separates paired window bays. The north pavilion houses the pendulum. A U-shaped roof surrounds the service area.",
+  "assumptions": "West window spacing, rail details, pendulum dimensions and rooftop equipment are estimates. The rear is only partly visible.",
+  "expect": {
+    "width": 48.56,
+    "depth": 35.56,
+    "columns": 6,
+    "doors": 3,
+    "vents": 6
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compared the central doors and transom, six column shafts, stairs and bronze name across the canopy. The letterforms and capitals are simplified."
+    },
+    "left": {
+      "reference": 1,
+      "note": "Compared the change from broad paired openings to narrow rows, the buff panels and the raised base along the slope. The ramp grade is approximate."
+    },
+    "rear": {
+      "reference": 2,
+      "note": "The oblique view shows a second doorway around the pavilion corner, a horizontal band and narrow bays. The spacing of obscured bays is inferred."
+    },
+    "right": {
+      "reference": 3,
+      "note": "Compared the tall glazed enclosure, offset doors and suspended pendulum. The glazing grid and support hardware are simplified."
+    },
+    "roof": {
+      "reference": 4,
+      "note": "Compared the east hip, north pavilion and dark perimeter around the white membrane. Mechanical units approximate the visible clusters."
+    }
+  }
+}

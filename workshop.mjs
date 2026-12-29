@@ -33,12 +33,12 @@ function plan(r){
  }
  const pts=r.points.map(project);
  add('polygon',{points:pts.join(' ')});
- const [x1,y1]=pts[r.front.i-1],[x2,y2]=pts[r.front.i];
+ const [x1,y1]=pts[r.front.i-1],[x2,y2]=pts[r.front.end??r.front.i];
  add('line',{x1,y1,x2,y2});
  add('text',{x:244,y:19,'font-size':11,fill:'#214a40'},'N');
  add('path',{d:'M248 23L244 34L248 32L252 34Z',fill:'#214a40'});
  const bearing=(Math.atan2(r.front.nx,-r.front.nz)*180/Math.PI+360)%360;
- text('maptext','Gold edge '+r.front.i+' · Front faces '+['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing/45)%8]+' · '+Math.round(bearing)+'°');
+ text('maptext','Gold edge '+r.front.i+(r.front.end?'–'+r.front.end:'')+' · Front faces '+['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing/45)%8]+' · '+Math.round(bearing)+'°');
 }
 function summary(r,imagery){
  document.title=r.name+' · CentreCraft workshop';

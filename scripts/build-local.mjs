@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 fs.mkdirSync('_site',{recursive:true});
-for(const file of ['index.html','campus.js','old-centre.mjs','facade.mjs','grounds.mjs','sports.mjs','workshop.html','workshop.mjs','survey.html','evidence.html']){
+for(const file of ['index.html','campus.js','academic.mjs','old-centre.mjs','facade.mjs','grounds.mjs','sports.mjs','workshop.html','workshop.mjs','survey.html','evidence.html']){
  fs.copyFileSync(file,'_site/'+file);
 }
 for(const file of ['campus-data.json','terrain.json','building-evidence.json','imagery-survey.json']){

@@ -8,6 +8,15 @@ Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The cam
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
 
+## Olin and the library · 3.2
+
+| Workshop | Walk to the entrance | Reference coverage |
+| --- | --- | --- |
+| [Franklin W. Olin Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198115&view=front) | [East steps](https://hambonesoftware.github.io/CentreCraft/?building=843198115&view=walk) | The six-column entrance, south bays and north pendulum pavilion follow photographs. Only part of the west wall is visible in the contractor's gallery. |
+| [Crounse Hall and Grace Doherty Library](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=338925810&view=front) | [North plaza](https://hambonesoftware.github.io/CentreCraft/?building=338925810&view=walk) | The four-column portico, five arches and three gables follow the north photograph. Windows along the sides and back are inferred. The plaza omits the sculpture. |
+
+Both buildings use the mapped entrance paths, KyFromAbove aerial imagery and roof height estimates. Each workshop record links the sources and describes comparisons for individual views. Open the [Olin audit](https://hambonesoftware.github.io/CentreCraft/olin-audit.json) or [Crounse audit](https://hambonesoftware.github.io/CentreCraft/crounse-audit.json) for geometry counts and estimated heights.
+
 ## Building workshop · 3.1
 
 [Open the workshop](https://hambonesoftware.github.io/CentreCraft/workshop.html) · [Reconstruction guide](WORKFLOW.md) · [Generated building catalog](https://hambonesoftware.github.io/CentreCraft/building-catalog.json)

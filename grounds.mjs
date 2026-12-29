@@ -331,7 +331,41 @@ function gardens({place,ground,stop}){
    const k=x<-100?.13:-.06,d=x<-100?28:14;
    ground.ribbon([[x-d*k,z-d],[x+d*k,z+d]],1.77,.089,path);
  }
- for(const [x,z,a] of [[54,52,0],[207,112,1.7]]){
+ // The curved court north of Crounse is paved, with pale cross bands.
+ // Follow the grade and leave a clear route on axis with the portico.
+ const courtFront=place(53.78,54.16,-.08);
+ const at=courtFront.pos;
+ const arc=u=>-10.85*Math.sqrt(Math.max(0,1-(u/18.4)**2));
+ const border=Array.from({length:49},(_,i)=>{const u=(i-24)*18.4/24;return at(u,arc(u));});
+ ground.surface([...border,at(12,6.57),at(-12,6.57),border[0]],.104,0xb69880,1);
+ const band=(u,v,x,z,w=.52)=>ground.ribbon([at(u,v),at(x,z)],w,.135,0xe0d4bc);
+ ground.ribbon(border,.55,.14,0xe0d4bc);
+ band(-18.4,0,18.4,0,1.16);
+ band(-13.6,4.46,13.6,4.46);
+ for(const u of [-12,-6,0,6,12])band(u,arc(u),u,6.57);
+ for(const s of [-1,1]){
+   // Low brick edging with coping, planting and lamps on the return.
+   for(let i=0;i<17;i++){
+     const u=s*(3.6+i*.76),v=arc(u)-.44;
+     const a=-Math.atan((arc(u+.3)-arc(u-.3))/.6);
+     const f=place(...at(u,v),a-.08),w=.77/Math.cos(a);
+     f.box(0,.21,0,w,.56,.48,0x904d36);
+     f.box(0,.53,0,w+.012,.097,.56,stone);
+     if(i%2===0)bush(...at(u,v+.95));
+   }
+   const {box}=place(...at(s*10.48,1.74));
+   box(0,.38,0,.38,.64,.38,sash);
+   box(0,2.71,0,.125,4.34,.125,sash);
+   box(0,4.83,0,.53,.14,.53,sash);
+   box(0,5.2,0,.38,.61,.38,0xffefc9);
+   box(0,5.55,0,.57,.13,.57,sash);
+   box(0,5.68,0,.28,.18,.28,sash);
+ }
+ // The flared landing meets the full width of the Olin steps.
+ const landing=place(-36.825,18.76,1.48).pos;
+ ground.surface([[-19,2.63],[-19,5.4],[-7,7.18],[-4,11.5],[4,11.5],[8,7.14],
+   [19,6.4],[19,2.63],[-19,2.63]].map(p=>landing(...p)),.097,0xcfc5b1,1);
+ for(const [x,z,a] of [[207,112,1.7]]){
    const f=place(x,z,a);
    for(let j=0;j<4;j++){
      const r=4+j*1.29;
@@ -349,7 +383,7 @@ function gardens({place,ground,stop}){
  stop('mildreds','St. Mildred’s Court',34,-215,75,-.25,54,3,[31,-200]);
  stop('ruby','Ruby Cheek House & neighboring offices',309,-168,51,.4,21,4,[311,-147]);
  stop('powell','Powell Memorial outdoor classroom',207,112,24,1.2,13,1,[214,106],'Approximate outdoor seating and location');
- stop('classroom','Outdoor classrooms',54,52,24,-.6,14,1,[52,60],'Approximate outdoor seating and location');
+ stop('classroom','Crounse entrance plaza',53.78,54.16,26,-2.85,15,1,[55,39],'Paving from aerial imagery · estimated planting and lights');
 }
 
 // A first return is not a tree inventory. Reject candidates on developed land,

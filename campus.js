@@ -1,3 +1,4 @@
+import {academicFront,buildAcademic} from './academic.mjs';
 import {fitPlan,buildExterior,surveyGround} from './facade.mjs';
 import * as THREE from 'three';
 const C={grass:0x829d60,road:0x838b8d,path:0xc1a58b,parking:0x92989a,green:0x91ac70,stone:0xe1d8c2,glass:0x344e59,dark:0x39464a,roof:0x6b7779};
@@ -258,7 +259,10 @@ const profiles=[
  {key:'olin',name:'Franklin W. Olin Hall',id:'843198115',match:/\bolin\b/i,bearing:274.09,photo:'https://commons.wikimedia.org/wiki/File:Franklin_W._Olin_Hall,_Centre_College,_Walnut_Street,_Danville,_KY.jpg',height:8.5,roof:'hip',roofColor:0x777a78,floors:2,style:'science',camera:[37.644869,-84.780617]},
  {key:'roush',name:'Roush Campus Center',id:'338924410',match:/roush campus center|^campus cent(er|re)$/i,bearing:90.02,photo:'https://commons.wikimedia.org/wiki/File:Roush_Campus_Center,_Centre_College,_College_Street,_Danville,_KY.jpg',height:10,style:'rotunda',camera:[37.645639,-84.780839]}
 ];
-function photoFront(p,profile){const bearing=profile.bearing*Math.PI/180;const desiredX=-Math.sin(bearing),desiredZ=Math.cos(bearing);let best=null;
+function photoFront(p,profile){
+ const selected=academicFront(p,profile.key);
+ if(selected)return selected;
+ const bearing=profile.bearing*Math.PI/180;const desiredX=-Math.sin(bearing),desiredZ=Math.cos(bearing);let best=null;
 for(let i=1;i<p.length;i++){const a=p[i-1],q=p[i],dx=q[0]-a[0],dz=q[1]-a[1],len=Math.hypot(dx,dz);if(len<2)continue;const ux=dx/len,uz=dz/len;let nx=-uz,nz=ux;if(inside(p,(a[0]+q[0])/2+nx*.25,(a[1]+q[1])/2+nz*.25)){nx=-nx;nz=-nz;}const facing=nx*desiredX+nz*desiredZ;if(facing<.5)continue;const score=len*facing*facing;if(!best||score>best.score)best={i,a,ux,uz,nx,nz,len,score};}return best;}
 function photoArchitecture(b,n,edge){const h=n.height,{a,ux,uz,nx,nz,len}=edge,ang=-Math.atan2(uz,ux),W=C.stone,G=0x47636e,shadow=0xd0c7b4;
 const box=(u,y,w,hh,dep,col,out=0)=>b.box(a[0]+ux*u+nx*out,y,a[1]+uz*u+nz*out,w,hh,dep,col,ang);
@@ -267,20 +271,7 @@ function window(u,bottom,w,height,out=.37){box(u,bottom+height/2,w+.22,height+.2
 function column(u,out,height,r=.35){const levels=Math.ceil(height/q);for(let j=0;j<levels;j++){const radius=r*(1-.13*j/levels);for(let iz=-Math.ceil(radius/q);iz<=Math.ceil(radius/q);iz++){const zz=iz*q,extent=Math.sqrt(Math.max(0,radius*radius-zz*zz));if(extent<q*.2)continue;box(u,.28+(j+.5)*q,Math.max(q,Math.round(2*extent/q)*q),q,q,W,out+zz);}}box(u,.14,r*2.7,.28,r*2.7,shadow,out);box(u,height+.36,r*2.7,.22,r*2.7,W,out);}
 function pediment(u,w,y,out,depth,rise){for(let k=0;k<Math.ceil(rise/q);k++){const t=k*q/rise;box(u,y+(k+.5)*q,w*(1-t),q,depth,C.roof,out);box(u,y+(k+.5)*q,w*(1-t),q,.2,W,out+depth/2);if(t<.86)box(u,y+(k+.5)*q,Math.max(.125,w*(1-t)-.5),q,.13,shadow,out+depth/2+.11);}}
 box(len/2,.28,len,.56,.36,shadow,.16);box(len/2,h-.24,len+.2,.48,.6,W,.22);
-if(n.profile.key==='crounse'){
-const center=len/2,pw=Math.min(17,len*.36),ph=h*.81;arch(center,.6,pw*.43,h*.74,.48);
-for(let k=0;k<4;k++)column(center-pw*.44+k*pw*.88/3,2.1,ph-.3,.40);
-box(center,ph+.2,pw+.7,.75,4.5,W,.55);box(center,ph+.66,pw+1,.22,4.8,shadow,.55);pediment(center,pw+1,ph+.77,.5,4.6,Math.min(3,pw*.19));
-for(const sign of [-1,1]){const wing=(len-pw)/2;if(wing<2)continue;const count=Math.max(1,Math.round(wing/4));for(let k=0;k<count;k++){const u=center+sign*(pw/2+(k+.5)*wing/count);arch(u,.55,Math.min(2.8,wing/count*.7),h*.57);window(u,h*.70,Math.min(1.2,wing/count*.55),h*.19);}box(center+sign*(pw/2+wing/2),h*.67,wing,.19,.38,W,.3);}
-for(let j=0;j<4;j++)box(center,.08+j*.12,pw+1.6,.16,3.7-j*.48,shadow,2.4-j*.23);
-}else if(n.profile.key==='olin'){
-const center=len/2,pw=Math.min(16,len*.46),ph=h*.50;const wing=(len-pw)/2;
-for(const sign of [-1,1]){const count=Math.max(1,Math.round(wing/4.3));for(let k=0;k<count;k++){const u=center+sign*(pw/2+(k+.5)*wing/count);const w=Math.min(3.25,wing/count*.77);box(u,h*.48,w+.3,h*.58,.22,0xc5b49a,.31);window(u,h*.15,w,h*.22,.43);window(u,h*.62,w,h*.18,.43);}}
-box(center,h*.65,pw,h*.17,.19,G,.35);for(let k=0;k<5;k++)window(center-pw*.4+k*pw*.2,.5,pw*.17,ph-.7,.4);
-for(let k=0;k<4;k++)column(center-pw*.44+k*pw*.88/3,2.1,ph-.4,.25);
-box(center,ph+.06,pw+.9,.62,4.4,W,.56);box(center,ph+.47,pw+1.2,.2,4.6,shadow,.56);for(let j=0;j<5;j++)box(center,.08+j*.12,pw+1.8,.16,4.0-j*.48,shadow,2.5-j*.23);
-
-}else if(n.profile.key==='young'){
+if(n.profile.key==='young'){
 const center=len/2,pw=Math.min(12,len*.54),ph=h*.77,rise=Math.min(2.6,pw*.22);
 for(const sign of [-1,1]){const wing=(len-pw)/2,count=Math.max(1,Math.round(wing/2.6));if(wing<1)continue;for(let k=0;k<count;k++){const u=center+sign*(pw/2+(k+.5)*wing/count);window(u,.8,Math.min(1.25,wing/count*.6),h*.29);window(u,h*.53,Math.min(1.25,wing/count*.6),h*.27);}}
 box(center,h*.30,pw*.52,h*.59,.20,0xb6a58e,.38);window(center,h*.51,pw*.44,h*.23,.47);
@@ -393,6 +384,10 @@ function buildBingham(n){
 
 // Elevation records: observations and inference are separated; all distances in metres.
 const elevationSpecs={
+ crounse:{coverage:'North entrance photo-referenced. Rear and side glazing inferred from the older library block.',refs:[
+  ['Crounse Hall · college overview','https://www.centre.edu/life/campus-and-community/academic-facilities/crounse-hall'],
+  ['North portico detail · Warren LeMay','https://commons.wikimedia.org/wiki/File:Crounse_Hall,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972975815.jpg']
+ ]},
  ...Object.fromEntries(residences.map(r=>[r.key,{
    coverage:'Mapped footprint and entrances. Roof planes, porch details and window spacing interpreted.',
    refs:[['Centre residence halls',housingPage],['Overhead reference','./reference-images/'+r.id+'.jpg'],['Residence geometry','./residence-audit.json']]
@@ -403,7 +398,7 @@ northside:{"coverage":"Architect's aerial and college exterior photographs; sout
 nevin:{"coverage":"College front photograph and historical exterior; entrance bearing inferred from campus map; rear details estimated","refs":[["College residence photographs","https://www.centre.edu/life/housing-dining/residence-halls"],["Historical exterior photograph","https://centre.omeka.net/items/show/1061"],["Official campus map","https://www.centre.edu/documents/campus-map-accessibility-locations-2024"]]},
 sutcliffe:{"coverage":"Geotagged north elevation, architectural project description and athletic aerial; remaining elevations estimated","refs":[["Geotagged north elevation","https://commons.wikimedia.org/wiki/File:Sutcliffe_Hall,_Centre_College,_Walnut_Street,_Danville,_KY.jpg"],["College exterior photograph","https://sc.centre.edu/ency/s/sutcliffe.html"],["Athletics aerial","https://centrecolonels.com/facilities"],["Renovation architecture","https://schooldesigns.com/Projects/centre-college-the-college-centre/"]]},
 
-  olin:{"refs":[["2021 contractor gallery · front, side and entrance","https://wehrconstructors.com/projects/centre-college-olin-hall/"],["Official Olin Hall exterior and north pendulum description","https://www.centre.edu/life/campus-and-community/academic-facilities/olin-hall"],["2022 geotagged front · Warren LeMay","https://commons.wikimedia.org/wiki/File:Franklin_W._Olin_Hall,_Centre_College,_Walnut_Street,_Danville,_KY.jpg"],["2023 twilight view · Centre College","https://www.centre.edu/news/centre-college-2026-accreditation-reaffirmation-sacscoc"],["Pendulum dedication · Centre College","https://www.centre.edu/news/centre-holds-dedication-ceremony-foucault-pendulum-olin-hall"],["Official video tour","https://www.youtube.com/watch?v=QnqVkHgbgdQ"]],"coverage":"Modern east façade and southwest oblique photo-referenced; north pendulum entrance documented, west and remaining dimensions inferred","floors":2,"wall":8.5,"spacing":{"front":5,"rear":4,"left":4,"right":4},"roofPitch":0.32,"roofRise":3.1,"brick":[11102801,11827808,9987149,11960677,11367256],"trim":15855075,"roof":7830136},
+  olin:{"refs":[["2021 contractor gallery · front, side and entrance","https://wehrconstructors.com/projects/centre-college-olin-hall/"],["Official Olin Hall exterior and north pendulum description","https://www.centre.edu/life/campus-and-community/academic-facilities/olin-hall"],["2022 geotagged front · Warren LeMay","https://commons.wikimedia.org/wiki/File:Franklin_W._Olin_Hall,_Centre_College,_Walnut_Street,_Danville,_KY.jpg"],["2023 twilight view · Centre College","https://www.centre.edu/news/centre-college-2026-accreditation-reaffirmation-sacscoc"],["Pendulum dedication · Centre College","https://www.centre.edu/news/centre-holds-dedication-ceremony-foucault-pendulum-olin-hall"],["Official video tour","https://www.youtube.com/watch?v=QnqVkHgbgdQ"]],"coverage":"East entrance, south windows and north pendulum pavilion compared with photographs. The west wall is partly visible and its bay spacing is estimated.","floors":2,"wall":8.5,"spacing":{"front":5,"rear":4,"left":4,"right":4},"roofPitch":0.32,"roofRise":3.1,"brick":[11102801,11827808,9987149,11960677,11367256],"trim":15855075,"roof":7830136},
   "bingham": {
     "refs": [
       [
@@ -655,6 +650,11 @@ function measuredRoof(b,n,solid=false){
 // Towers, chimneys, pediments and dormers are still independent voxel assets.
 function compatibleLandmarkRoof(profile,record,baseY,datum){
  if(!profile||!record?.roofGrid||!Number.isFinite(datum))return false;const m=record.roofModel;
+ if(['olin','crounse'].includes(profile.key)){
+   const e=record.eaveElevationM-datum-baseY,r=record.peakElevationM-record.eaveElevationM;
+   return record.interiorCoverage>=.80&&e>=7.4&&e<=9.1&&
+     (profile.key==='crounse'?r>=6&&r<=9.3:r>=2&&r<=4.2);
+ }
  if(expandedKeys.has(profile.key)){const e=record.eaveElevationM-datum-baseY,r=record.peakElevationM-record.eaveElevationM;return record.interiorCoverage>=.80&&e>=4.5&&e<=20&&r>=0&&r<=9;}
  if(!m){const eave=record.eaveElevationM-datum-baseY,rise=record.peakElevationM-record.eaveElevationM;return ['young','breck','carnegie','crounse','olin','norton','roush'].includes(profile.key)&&record.interiorCoverage>=.85&&Math.abs(eave-profile.height)<=2.0&&rise>=0&&rise<=8;}
  const accepted={bingham:['hip'],young:['hip','flat','gable-long','gable-short'],breck:['hip','gable-long','gable-short'],carnegie:['hip'],norton:['flat'],crounse:['hip'],olin:['flat','hip','gable-long'],roush:['flat','hip']};
@@ -663,131 +663,11 @@ function compatibleLandmarkRoof(profile,record,baseY,datum){
 }
 
 
-// Olin Hall, modern 2021 renovation. Full masonry perimeter, photograph-derived
-// east elevation layout, mapped outline, and measured roof where supported.
-// Other elevations are explicitly estimates; north display location is documented.
-function buildOlinHall(n){
- const b=batch(),p=n.p,h=n.height,random=rng(n.id),spec=elevationSpecs.olin,v=.125,
- trim=0xf0ede5,stone=0xc2ad94,glass=0x344f51,glassLight=0x9bbebc,rail=0x54443d,bronze=0x987e59;
- const facing=n.photoEdge||photoFront(p,n.profile);
- if(!facing)return buildSurveyShell(n);
- const fx=facing.nx,fz=facing.nz,rx=fz,rz=-fx;
- const project=([x,z])=>[x*rx+z*rz,x*fx+z*fz];
- const pp=p.map(project),u0=Math.min(...pp.map(q=>q[0])),u1=Math.max(...pp.map(q=>q[0])),fmax=Math.max(...pp.map(q=>q[1])),W=u1-u0,mid=(u0+u1)/2;
- const centerW=W*.36,half=centerW/2,wingW=(W-centerW)/2,base=Math.min(1.15,h*.13),lowerY=base+.20,lowerH=h*.25,upperY=h*.64,upperH=h*.19;
- const canopyY=h*.49,canopyDepth=2.6;
- const edges=[];
- for(let i=1;i<p.length;i++){
-  const a=p[i-1],c=p[i],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.13)continue;
-  const ux=dx/L,uz=dz/L;let nx=-uz,nz=ux;if(inside(p,(a[0]+c[0])/2+nx*.25,(a[1]+c[1])/2+nz*.25)){nx=-nx;nz=-nz;}
-  const [ua,fa]=project(a),[uc,fc]=project(c),east=nx*fx+nz*fz>.75&&(fa+fc)/2>fmax-6;
-  edges.push({i,a,c,L,ux,uz,nx,nz,ua,uc,fa,fc,east});
- }
- // East face spans all parallel, stepped footprint edges, not simply one edge.
- const central=edges.filter(e=>e.east&&Math.min(e.ua,e.uc)<=mid&&Math.max(e.ua,e.uc)>=mid).sort((a,b)=>b.L-a.L)[0]||edges.filter(e=>e.east).sort((a,b)=>b.L-a.L)[0];
- const north=edges.filter(e=>e.nz<-.75&&e.L>3).sort((a,b)=>b.L-a.L)[0];
- const frontAngle=-Math.atan2(rz,rx);
- const facade=(u,y,f,w,hh,d,c)=>b.box(rx*u+fx*f,y,rz*u+fz*f,w,hh,d,c,frontAngle);
- const panels=[];
- for(const side of [-1,1])for(let k=0;k<2;k++)panels.push(mid+side*(half+wingW*(k+.5)/2));
- const audit={eastColumns:0,wingWindowBays:0,northDisplay:false,brickVoxels:0,roofSource:n.evidence?'LiDAR-derived surface':'photo-inspired hip'};
- for(const e of edges){
-  const {a,L,ux,uz,nx,nz,ua,uc,east}=e,ang=-Math.atan2(uz,ux),center=L/2;
-  const box=(u,y,w,hh,d,c,out=0)=>b.box(a[0]+ux*u+nx*out,y,a[1]+uz*u+nz*out,w,hh,d,c,ang);
-  const openings=[],cladding=[];
-  const opening=(u,bottom,w,hh,kind='wing')=>{const l=Math.max(.08,u-w/2),r=Math.min(L-.08,u+w/2);if(r-l>.20&&bottom+hh<h-.25)openings.push({u:(l+r)/2,w:r-l,bottom,hh,kind});};
-  const fromGlobal=(u,bottom,w,hh,kind)=>{if(Math.abs(uc-ua)<.1)return;opening((u-ua)/(uc-ua)*L,bottom,w*L/Math.abs(uc-ua),hh,kind);};
-  if(east){
-   fromGlobal(mid,base,centerW*.96,canopyY-base-.15,'atrium');
-   fromGlobal(mid,h*.60,centerW*.96,h*.15,'ribbon');
-   for(const u of panels){
-    const w=Math.min(wingW*.36,5.8);
-    if(u+w/2<Math.min(ua,uc)||u-w/2>Math.max(ua,uc))continue;
-    fromGlobal(u,lowerY,w,lowerH,'wing');
-    fromGlobal(u,upperY,w,upperH,'wing');
-    const l=Math.max(0,Math.min((u-w/2-ua)/(uc-ua)*L,(u+w/2-ua)/(uc-ua)*L)),r=Math.min(L,Math.max((u-w/2-ua)/(uc-ua)*L,(u+w/2-ua)/(uc-ua)*L));
-    if(r-l>.2){cladding.push({l,r,lo:lowerY+lowerH,hi:upperY});audit.wingWindowBays++;}
-   }
-  }else if(e===north){
-   const w=Math.min(L*.57,8),hh=h*.74;
-   opening(center,base*.55,w,hh,'pendulum');
-   audit.northDisplay=true;
-   for(const side of [-1,1]){const u=center+side*(w/2+(L-w)/4);for(const y of [lowerY,upperY])opening(u,y,Math.min((L-w)*.32,3),y===lowerY?lowerH:upperH);}
-  }else{
-   const count=Math.max(1,Math.round(L/4.6));
-   for(let k=0;k<count;k++){const u=(k+.5)*L/count;for(const y of [lowerY,upperY])opening(u,y,Math.min(3.35,L/count*.67),y===lowerY?lowerH:upperH);}
-  }
-  // Concrete plinth is modeled as individual courses; the masonry has actual cutouts.
-  for(let j=0;j<Math.ceil(h/v);j++){
-   const y=j*v,hh=Math.min(v,h-y),cy=y+hh/2;if(hh<=.007)continue;
-   for(let start=j%2?-v:0;start<L;start+=2*v){
-    const l=Math.max(0,start),r=Math.min(L,start+2*v);if(r-l<.018)continue;
-    let seg=[[l,r]];
-    for(const o of openings){if(cy<=o.bottom||cy>=o.bottom+o.hh)continue;const lo=o.u-o.w/2,hi=o.u+o.w/2;seg=seg.flatMap(([a,b])=>b<=lo||a>=hi?[[a,b]]:[[a,Math.min(b,lo)],[Math.max(a,hi),b]].filter(([x,z])=>z-x>.016));}
-    for(const [a,b] of seg){const u=(a+b)/2,panel=cladding.some(c=>u>=c.l&&u<=c.r&&cy>=c.lo&&cy<=c.hi),c=cy<base||panel?stone:spec.brick[Math.floor(random()*spec.brick.length)];box(u,cy,Math.max(.008,b-a-.006),hh-.006,.375,c,-.185);audit.brickVoxels++;}
-   }
-  }
-  // Projecting limestone panels between the two wide windows on each wing.
-  for(const c of cladding){const w=c.r-c.l,hh=c.hi-c.lo;if(hh>.1){box((c.l+c.r)/2,(c.lo+c.hi)/2,w,hh,.14,stone,.025);for(let k=1;k<3;k++)box(c.l+w*k/3,(c.lo+c.hi)/2,.025,hh,.025,0xb49d84,.11);}}
-  for(let j=.35;j<base;j+=.36)box(center,j,L,.018,.025,0xad987f,.008);
-  for(const [y,hh,d] of [[h-.30,.40,.33],[h-.07,.14,.48],[h+.04,.10,.62],[h+.14,.10,.76]])box(center,y,L+d*.25,hh,d,trim,.05);
-  for(const o of openings){
-   const cy=o.bottom+o.hh/2,w=o.w,hh=o.hh,large=o.kind!=='wing',pend=o.kind==='pendulum';
-   box(o.u,cy,w,hh,.10,large?glass:glassLight,pend?-1.4:-.29);
-   for(const sign of [-1,1])box(o.u+sign*(w/2+.055),cy,.11,hh+.19,.30,large?trim:stone,-.08);
-   for(const y of [o.bottom,o.bottom+hh])box(o.u,y,w+.22,.11,.30,large?trim:stone,-.08);
-   const cols=Math.max(2,Math.round(w/(large?1.2:.70)));
-   for(let k=1;k<cols;k++)box(o.u-w/2+k*w/cols,cy,.055,hh,.09,trim,-.14);
-   for(let k=1;k<(large?3:4);k++)box(o.u,o.bottom+k*hh/(large?3:4),w,.05,.09,trim,-.14);
-   if(o.kind==='atrium'&&w>3){const dw=Math.min(1.8,w*.23),dh=Math.min(2.25,hh*.85),bottom=o.bottom;
-    box(o.u,bottom+dh/2,dw+.17,dh+.12,.13,trim,-.05);for(const sign of [-1,1]){box(o.u+sign*dw/4,bottom+dh/2,dw*.44,dh-.15,.12,glass,.04);box(o.u+sign*.12,bottom+dh*.52,.04,.25,.07,bronze,.13);}box(o.u,bottom+dh/2,.065,dh,.07,trim,.12);
-   }
-   if(pend&&w>2){ // A small recessed interpretive display, not an interior reconstruction.
-    box(o.u,o.bottom+.22,w*.67,.20,1.0,0xc1b9a5,-.65);
-    box(o.u,o.bottom+hh*.56,.026,hh*.80,.026,bronze,-.70);
-    const radius=.23,q=.055,by=o.bottom+hh*.17;
-    for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)for(let k=-4;k<=4;k++)if(Math.hypot(i*q,j*q,k*q)<radius)box(o.u+i*q,by+j*q,q,q,q,0xc9a45e,-.7+k*q);
-    for(let i=-8;i<=8;i++)for(let k=-8;k<=8;k++)if(Math.abs(Math.hypot(i*.075,k*.075)-.60)<.055)box(o.u+i*.075,o.bottom+.34,.075,.035,.075,bronze,-.70+k*.075);
-   }
-  }
- }
- if(central){
-  const f=(central.fa+central.fc)/2,porchW=centerW+W*.035,front=f+canopyDepth,top=canopyY+.43;
-  // Six columns as counted in the complete contractor photograph.
-  for(let i=0;i<6;i++){
-   const u=mid-porchW*.45+i*porchW*.90/5,r=.22;
-   const bottom=base,shaft=Math.max(1.6,canopyY-base-.22),levels=Math.ceil(shaft/v);
-   for(let j=0;j<levels;j++){const rr=r*(1-.08*j/levels);for(let k=-2;k<=2;k++){const zz=k*.095,ww=2*Math.sqrt(Math.max(0,rr*rr-zz*zz));if(ww>.035)facade(u,bottom+.14+(j+.5)*shaft/levels,front,ww,shaft/levels,.095,trim);}}
-   facade(u,base+.075,front,.55,.15,.55,trim);facade(u,canopyY-.06,front,.57,.16,.57,trim);audit.eastColumns++;
-  }
-  for(const [y,hh,w,d] of [[canopyY+.13,.35,porchW,canopyDepth+.50],[canopyY+.38,.17,porchW+.25,canopyDepth+.72],[canopyY+.51,.12,porchW+.42,canopyDepth+.9]])facade(mid,y,f+canopyDepth/2,w,hh,d,trim);
-  const steps=6,run=2.1,stepW=porchW*.84;
-  // Foundation elevation differs from plaza: connect steps to local grade.
-  const world=(u,f)=>[rx*u+fx*f,rz*u+fz*f];
-  const grade=(u,f)=>{const [x,z]=world(u,f);return n.groundHeight?n.groundHeight(x,z)-(n.baseY||0):0;};
-  const plaza=grade(mid,front+run),rise=Math.max(.4,base-plaza);
-  facade(mid,(base+plaza)/2,f+canopyDepth/2,porchW,Math.max(.12,rise),canopyDepth,stone);
-  for(let j=0;j<steps;j++){const yy=plaza+(j+1)*rise/steps,depth=run*(steps-j)/steps;facade(mid,(plaza+yy)/2,front+depth/2,stepW,Math.max(.08,yy-plaza),depth,0xd0c7b9);}
-  // Four dark handrails, voxel stairs and accessible ramp on photo-left.
-  for(const fraction of [-.46,-.15,.15,.46]){
-   const u=mid+stepW*fraction;
-   for(let j=0;j<=steps;j++){const ff=front+run-j*run/steps,yy=plaza+j*rise/steps;facade(u,yy+.45,ff,.045,.90,.045,rail);if(j<steps){for(let k=0;k<5;k++)facade(u,yy+.90+(k+.5)*rise/steps/5,ff-(k+.5)*run/steps/5,.052,.055,run/steps/5+.015,rail);}}
-  }
-  const rampLength=Math.min(wingW*.9,Math.max(5,rise*12)),rampU=mid-porchW/2-rampLength/2,rf=f+canopyDepth*.7;
-  for(let j=0;j<Math.ceil(rampLength/.25);j++){
-   const d=rampLength/Math.ceil(rampLength/.25),u=rampU-rampLength/2+(j+.5)*d,low=grade(u,rf),t=(j+.5)/Math.ceil(rampLength/.25),yy=low+(base-low)*t;
-   facade(u,yy-.10,rf,d+.01,.20,1.55,stone);
-   for(const side of [-1,1]){const f2=rf+side*.75;facade(u,yy+.9,f2,d+.01,.055,.055,rail);if(j%4===0)facade(u,yy+.45,f2,.045,.9,.045,rail);}
-  }
-  // Raised voxel inscription, using a compact 5x7 letter grid.
-  const glyph={F:[31,16,16,30,16,16,16],R:[30,17,17,30,20,18,17],A:[14,17,17,31,17,17,17],N:[17,25,25,21,19,19,17],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],I:[31,4,4,4,4,4,31],W:[17,17,17,21,21,27,17],O:[14,17,17,17,17,17,14],H:[17,17,17,31,17,17,17],'.':[0,0,0,0,0,0,4]};
-  const label='FRANKLIN W. OLIN HALL',q=Math.min(.045,porchW*.72/(label.length*6)),start=mid-label.length*6*q/2;
-  for(let i=0;i<label.length;i++){const g=glyph[label[i]];if(!g)continue;for(let j=0;j<7;j++)for(let k=0;k<5;k++)if(g[j]&(1<<(4-k)))facade(start+(i*6+k+.5)*q,canopyY+.16+(6-j)*q,front+.28,q*.94,q*.94,.035,bronze);}
- }
- if(!measuredRoof(b,n)){rows(p,.25,(l,r,z)=>{let start=l,last=-1;for(let x=l;x<=r+.001;x+=.25){const y=Math.min(3.1,Math.floor(dist(p,x,z)*.32/v)*v);if(last<0){last=y;start=x;}if(y!==last){b.box((start+x-.25)/2,h+last+.1,z,x-start,.35,.25,spec.roof);start=x;last=y;}}b.box((start+r)/2,h+last+.1,z,r-start+.25,.35,.25,spec.roof);});}
- n.olinAudit=audit;return b.finish(new THREE.Group(),true);
+function buildAcademicHall(n){
+ const b=batch();
+ buildAcademic(n,b);
+ return b.finish(new THREE.Group(),true);
 }
-
 
 const expandedKeys=new Set(['pearl','northside','sutcliffe',...residences.map(r=>r.key)]);
 // Reconstruct the individual building families from a mapped perimeter.
@@ -888,7 +768,7 @@ function buildExpandedLandmark(n){
  n.expandedAudit=audit;return b.finish(new THREE.Group(),true);
 }
 
-function makeDetail(n){if(expandedKeys.has(n.profile?.key))return buildExpandedLandmark(n);if(n.profile?.key==='olin')return buildOlinHall(n);if(elevationSpecs[n.profile?.key])return buildSurveyShell(n);const b=batch(),p=n.p,h=n.height,random=rng(n.id),pick=()=>palette[Math.floor(random()*palette.length)];
+function makeDetail(n){if(expandedKeys.has(n.profile?.key))return buildExpandedLandmark(n);if(['olin','crounse'].includes(n.profile?.key))return buildAcademicHall(n);if(elevationSpecs[n.profile?.key])return buildSurveyShell(n);const b=batch(),p=n.p,h=n.height,random=rng(n.id),pick=()=>palette[Math.floor(random()*palette.length)];
 const floors=n.profile?.floors||Math.max(1,Math.min(8,Math.round(h/3.4))),fh=h/floors;
 const step=.5; // Detailed building walls are perimeter masonry, not filled footprints.
 const pitched=n.pitched;if(!measuredRoof(b,n))rows(p,step,(l,r,z)=>{let last=-1,start=l;for(let x=l;x<=r+step*.1;x+=step){let roof= pitched?Math.min(n.roofRise,Math.floor(dist(p,x,z)*.48/.125)*.125):0; if(last<0){last=roof;start=x;}if(roof!==last){b.box((start+x-step)/2,h+last+.10,z,x-start,.40,step,n.profile?.roofColor||n.roofColor||C.roof);start=x;last=roof;}}b.box((start+r)/2,h+last+.10,z,r-start+step,.40,step,n.profile?.roofColor||n.roofColor||C.roof);});
@@ -930,7 +810,7 @@ async function groundModel(group){
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));if(indices)g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,mat(color));m.receiveShadow=true;m.material.side=THREE.DoubleSide;group.add(m);return m;}
  if(d){const tile=64;for(let z0=0;z0<d.nz-1;z0+=tile)for(let x0=0;x0<d.nx-1;x0+=tile){const w=Math.min(tile,d.nx-1-x0)+1,h=Math.min(tile,d.nz-1-z0)+1,vertices=new Float32Array(w*h*3),idx=new Uint16Array((w-1)*(h-1)*6);let v=0,k=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){vertices[v++]=d.x0+(x0+i)*d.dx;vertices[v++]=d.offsetCm[(z0+j)*d.nx+x0+i]/100-.045;vertices[v++]=d.z0+(z0+j)*d.dz;}for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i;idx[k++]=a;idx[k++]=a+w;idx[k++]=a+1;idx[k++]=a+1;idx[k++]=a+w;idx[k++]=a+w+1;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(vertices,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,mat(C.grass));m.receiveShadow=true;group.add(m);}}
  else {const m=new THREE.Mesh(new THREE.BoxGeometry(1120,1.2,1480),mat(C.grass));m.position.y=-.65;m.receiveShadow=true;group.add(m);}
- function surface(p,offset,color){const coords=p.map(([x,z])=>new THREE.Vector2(x,z));if(coords.length>2&&coords[0].equals(coords.at(-1)))coords.pop();if(coords.length<3)return;const triangles=THREE.ShapeUtils.triangulateShape(coords,[]),verts=[];function subdiv(a,b,c,depth=0){const ab=a.distanceTo(b),bc=b.distanceTo(c),ca=c.distanceTo(a);if(Math.max(ab,bc,ca)>5&&depth<13){if(ab>=bc&&ab>=ca){const m=a.clone().add(b).multiplyScalar(.5);subdiv(a,m,c,depth+1);subdiv(m,b,c,depth+1);}else if(bc>=ca){const m=b.clone().add(c).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(a,m,c,depth+1);}else{const m=c.clone().add(a).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(m,b,c,depth+1);}return;}for(const q of [a,b,c])verts.push(q.x,y(q.x,q.y)+offset,q.y);}for(const t of triangles)subdiv(...t.map(i=>coords[i]));if(verts.length)mesh(verts,null,color);}
+ function surface(p,offset,color,maxEdge=5){const coords=p.map(([x,z])=>new THREE.Vector2(x,z));if(coords.length>2&&coords[0].equals(coords.at(-1)))coords.pop();if(coords.length<3)return;const triangles=THREE.ShapeUtils.triangulateShape(coords,[]),verts=[];function subdiv(a,b,c,depth=0){const ab=a.distanceTo(b),bc=b.distanceTo(c),ca=c.distanceTo(a);if(Math.max(ab,bc,ca)>maxEdge&&depth<13){if(ab>=bc&&ab>=ca){const m=a.clone().add(b).multiplyScalar(.5);subdiv(a,m,c,depth+1);subdiv(m,b,c,depth+1);}else if(bc>=ca){const m=b.clone().add(c).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(a,m,c,depth+1);}else{const m=c.clone().add(a).multiplyScalar(.5);subdiv(a,b,m,depth+1);subdiv(m,b,c,depth+1);}return;}for(const q of [a,b,c])verts.push(q.x,y(q.x,q.y)+offset,q.y);}for(const t of triangles)subdiv(...t.map(i=>coords[i]));if(verts.length)mesh(verts,null,color);}
  function ribbon(p,width,offset,color){if(p.length<2)return;const points=[];for(let i=1;i<p.length;i++){const [x,z]=p[i-1],[a,b]=p[i],len=Math.hypot(a-x,b-z);if(len<.01)continue;const n=Math.ceil(len/1.5);for(let j=0;j<n;j++)points.push([x+(a-x)*j/n,z+(b-z)*j/n]);}points.push(p.at(-1));if(points.length<2)return;const v=[],idx=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;for(const sign of [-1,1]){const x=points[i][0]-dz/l*width/2*sign,z=points[i][1]+dx/l*width/2*sign;v.push(x,y(x,z)+offset,z);}if(i){const k=i*2;idx.push(k-2,k-1,k,k,k-1,k+1);}}mesh(v,idx,color);}
 
  function skirt(p,top){if(!d)return;const v=[];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,u=a[0]+(b[0]-a[0])*(j+1)/n,w=a[1]+(b[1]-a[1])*(j+1)/n;const ya=y(x,z)-.12,yb=y(u,w)-.12;v.push(x,ya,z,u,yb,w,u,top,w,x,ya,z,u,top,w,x,top,z);}}if(v.length)mesh(v,null,0xaaa18e);}
@@ -1221,6 +1101,14 @@ const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.posi
    const distance=Math.max(27,cut.len*1.24/camera.aspect);
    controls.target.set(x,n.baseY+5.4,z);
    camera.position.set(x+distance*cut.nx+cut.ux*3.2,n.baseY+Math.max(13,distance*.58),z+distance*cut.nz+cut.uz*3.2);
+ }
+ if(n.academicAudit){
+   const front=n.photoEdge,library=n.profile.key==='crounse';
+   const {x,z,nx,nz}=front;
+   const range=Math.max(library?43:37,(library?60:48)/camera.aspect);
+   controls.target.set(x,n.baseY+(library?6.7:4.2),z);
+   camera.position.set(x+range*(nx+.24*nz),n.baseY+range*.42,z+range*(nz-.24*nx));
+   walkPoint=catalog.get(String(n.id))?.walk||{x:x+nx*16,z:z+nz*16,yaw:Math.atan2(nx,nz)};
  }
  controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'photo-referenced exterior · '+(n.roofSource||'estimated roof heights'):n.profile?.doors?'photo-referenced exterior · entrance and window details estimated':elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · '+(n.evidence?'LiDAR roof geometry':'inferred roof')+' · inferred side details':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
 const menu=document.createElement('optgroup');menu.label='More campus buildings';

@@ -38,7 +38,7 @@ The workshop uses the same generators as the walkable campus. Choose the appropr
 
 | Type | Source and controls |
 | --- | --- |
-| Landmark | Old Centre uses `old-centre.mjs`. Other authored landmarks use `profiles`, `elevationSpecs`, residence anchors and custom builders in `campus.js`. Keep distinctive roof junctions and entrance geometry there. |
+| Landmark | Old Centre uses `old-centre.mjs`. Olin and Crounse use `academic.mjs`. Other authored landmarks use `profiles`, `elevationSpecs`, residence anchors and custom builders in `campus.js`. Keep distinctive roof junctions and entrance geometry in the relevant builder. |
 | Family | `grounds.mjs` places related buildings along their own footprints. A JSON `recipe` can override `heading`, `floors`, odd front `bays` and `dormers` for applicable designs. Heading is the outward direction in degrees, with south at 0 and east at 90. The older landmark photo bearing has the opposite sign. |
 | Procedural | `facade.mjs` builds individual courses and recessed windows when approached or inspected. Override the inferred entrance, storeys, wall openings, brick palette and porch in JSON. See below. |
 | Athletics | `sports.mjs` contains separate surveyed or interpreted site shapes. A stadium replacement retains the former map ID. Added structures use stable names such as `champions`. Update the generator dimensions and its registration together. |
@@ -73,6 +73,8 @@ Rebuild with `node scripts/build-local.mjs` and reload the workshop. An optional
 The build tests the original landmark geometry, grounds, openings, glass depth, both polygon windings and deterministic generation. It assembles every building, checks recorded expectations and selects unobstructed walking starts using the collision polygons. Four approaches in the initial catalog needed another side because of obstructions or the terrain boundary. No algorithm here verifies likeness or a safe real-world route.
 
 Inspect **Orbit**, **Front**, **Right**, **Rear**, **Left** and **Roof** in the workshop. Check wall intersections, ground contact, roof continuity and symmetry. Use **Walk here** to check the actual grade, entrances and adjacent structures. Isolated views omit terrain, surrounding objects and most planting. Look for changes in the mobile layout too.
+
+At Olin and Crounse a path splits the front wall into two mapped segments. `academicFront` combines them before locating the columns, entry and cameras. After a map revision check the path junction, vertex order and wall returns together. The geometry tests check the facade span, direction, path alignment, roof hierarchy and entrance details. Run `node scripts/capture.mjs olin crounse` to review the pair. Record only the views that have matching evidence.
 
 ### Optional batch capture
 

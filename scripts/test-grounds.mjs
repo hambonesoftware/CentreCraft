@@ -6,6 +6,7 @@ const dir=process.argv[2]||'_site';
 const read=file=>JSON.parse(readFileSync(dir+'/'+file+'.json','utf8'));
 const data=read('campus-data'),evidence=read('building-evidence'),d=read('terrain');
 const source=readFileSync('campus.js','utf8').replace('./facade.mjs',new URL('../facade.mjs',import.meta.url).href)
+ .replace('./academic.mjs',new URL('../academic.mjs',import.meta.url).href)
  .replace("import * as THREE from 'three';","const THREE={BoxGeometry:class {}};")
  +'\nexport {frame,inside,photoFront,residenceOutline,dist,rng,mappedWidth};';
 const helpers=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
