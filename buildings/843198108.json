@@ -1,0 +1,45 @@
+{
+  "id": "843198108",
+  "references": [
+    [
+      "North approach · PCN02WPS",
+      "https://commons.wikimedia.org/wiki/File:Centre_College_Young_hall,_2022.jpg"
+    ],
+    [
+      "Portico return · PCN02WPS",
+      "https://commons.wikimedia.org/wiki/File:Centre_College_Young_hall,_side_view_2022.jpg"
+    ],
+    [
+      "Current north front · PCN02WPS",
+      "https://commons.wikimedia.org/wiki/File:Young_Hall,_Centre_College.jpg"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198108.jpg"
+    ]
+  ],
+  "observed": "The north entrance has two white columns between brick piers, a recessed four-leaf door assembly, raised name and a round window in the pediment. Two higher roof runs border the low service deck.",
+  "assumptions": "Exact window counts along the laboratory wings and rear, secondary doors, skylights and roof equipment remain estimates. The outdoor amphitheatre is outside this model.",
+  "expect": {
+    "width": 57.32,
+    "depth": 85.78,
+    "columns": 2,
+    "gables": 1,
+    "doors": 3,
+    "vents": 10
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compared the broad steps, paired columns, name band, upper windows and pediment oculus. The railings and mouldings are simplified."
+    },
+    "right": {
+      "reference": 1,
+      "note": "The oblique shows the west return of the north portico, brick pier, wall lantern and stone panels. The long wing beyond that corner is inferred."
+    },
+    "roof": {
+      "reference": 3,
+      "note": "Compared the north entrance ridge, hipped wings and the white mechanical deck. The central skylight and equipment rows follow the visible clusters."
+    }
+  }
+}

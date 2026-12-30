@@ -271,38 +271,7 @@ function window(u,bottom,w,height,out=.37){box(u,bottom+height/2,w+.22,height+.2
 function column(u,out,height,r=.35){const levels=Math.ceil(height/q);for(let j=0;j<levels;j++){const radius=r*(1-.13*j/levels);for(let iz=-Math.ceil(radius/q);iz<=Math.ceil(radius/q);iz++){const zz=iz*q,extent=Math.sqrt(Math.max(0,radius*radius-zz*zz));if(extent<q*.2)continue;box(u,.28+(j+.5)*q,Math.max(q,Math.round(2*extent/q)*q),q,q,W,out+zz);}}box(u,.14,r*2.7,.28,r*2.7,shadow,out);box(u,height+.36,r*2.7,.22,r*2.7,W,out);}
 function pediment(u,w,y,out,depth,rise){for(let k=0;k<Math.ceil(rise/q);k++){const t=k*q/rise;box(u,y+(k+.5)*q,w*(1-t),q,depth,C.roof,out);box(u,y+(k+.5)*q,w*(1-t),q,.2,W,out+depth/2);if(t<.86)box(u,y+(k+.5)*q,Math.max(.125,w*(1-t)-.5),q,.13,shadow,out+depth/2+.11);}}
 box(len/2,.28,len,.56,.36,shadow,.16);box(len/2,h-.24,len+.2,.48,.6,W,.22);
-if(n.profile.key==='young'){
-const center=len/2,pw=Math.min(12,len*.54),ph=h*.77,rise=Math.min(2.6,pw*.22);
-for(const sign of [-1,1]){const wing=(len-pw)/2,count=Math.max(1,Math.round(wing/2.6));if(wing<1)continue;for(let k=0;k<count;k++){const u=center+sign*(pw/2+(k+.5)*wing/count);window(u,.8,Math.min(1.25,wing/count*.6),h*.29);window(u,h*.53,Math.min(1.25,wing/count*.6),h*.27);}}
-box(center,h*.30,pw*.52,h*.59,.20,0xb6a58e,.38);window(center,h*.51,pw*.44,h*.23,.47);
-for(let i=0;i<3;i++){box(center+(i-1)*pw*.14,h*.155,pw*.13,h*.31,.2,0x526c75,.55);box(center+(i-1)*pw*.14,h*.155,.075,h*.31,.12,W,.72);}
-for(const sign of [-1,1]){box(center+sign*pw*.46,ph/2,pw*.13,ph,2.8,0xa66c52,1.3);column(center+sign*pw*.25,2.8,ph-.2,.37);}
-box(center,ph+.18,pw+.5,.64,4.6,W,1.1);box(center,ph+.60,pw+.9,.22,4.8,W,1.1);pediment(center,pw+.9,ph+.71,1.1,4.8,rise);
-const cy=ph+.71+rise*.40,rr=Math.min(.55,rise*.22);for(let j=-Math.floor(rr/q);j<=Math.floor(rr/q);j++){const dy=j*q,ww=2*Math.sqrt(Math.max(0,rr*rr-dy*dy));box(center,cy+dy,ww+.18,q,.16,W,3.62);box(center,cy+dy,ww,q,.13,G,3.72);}
-box(center,cy,.06,rr*2,.09,W,3.83);box(center,cy,rr*2,.06,.09,W,3.83);
-for(let j=0;j<6;j++)box(center,.08+j*.125,pw+2,.16,4.8-j*.54,shadow,3.0-j*.23);
-}else if(n.profile.key==='breck'){
-const tower=Math.min(6.4,len*.23),center=len*.48,th=h+2.2;
-const bay=Math.max(3,Math.round(len/2.6)),spacing=len/bay;
-for(let k=0;k<bay;k++){const u=(k+.5)*spacing;if(Math.abs(u-center)<tower*.5)continue;for(let f=0;f<3;f++){window(u,.75+f*h/3,Math.min(1.18,spacing*.61),h*.19,.48);box(u,.66+f*h/3,Math.min(1.5,spacing*.75),.13,.32,shadow,.55);}}
-box(center,th/2,tower,th,2.3,0x9e624d,1.0);
-for(let j=0;j<Math.ceil(th/.25);j++)for(let k=0;k<Math.ceil(tower/.5);k++)box(center-tower/2+(k+.5)*tower/Math.ceil(tower/.5),(j+.5)*th/Math.ceil(th/.25),tower/Math.ceil(tower/.5)-.012,th/Math.ceil(th/.25)-.012,.12,palette[(j+k*3)%palette.length],2.23);
-window(center,.45,Math.min(1.65,tower*.42),2.55,2.38);window(center,h*.39,1.3,1.8,2.38);window(center,h*.67,1.3,1.8,2.38);
-const rr=.52;for(let j=-4;j<=4;j++){const dy=j*q,ww=2*Math.sqrt(Math.max(0,rr*rr-dy*dy));box(center,h+.85+dy,ww+.19,q,.2,W,2.38);box(center,h+.85+dy,ww,q,.1,G,2.55);}
-box(center,th+.12,tower+.45,.35,2.9,W,1.1);
-const bw=tower*.61,bh=2.2;box(center,th+bh/2,bw,bh,bw,0xe2d9c6,1.1);for(let k=0;k<5;k++)box(center+(k-2)*bw*.15,th+bh*.54,.12,bh*.56,.12,0x48545a,1.1+bw/2+.08);box(center,th+bh+.10,bw+.4,.2,bw+.4,W,1.1);
-for(let j=0;j<16;j++)box(center,th+bh+.25+j*q,(bw+.48)*(1-j/16),q,(bw+.48)*(1-j/16),0x657176,1.1);
-const gableU=len*.17,gw=Math.min(len*.27,8.2);pediment(gableU,gw,h-.1,.35,2.2,2.2);arch(gableU,h+.28,1.25,1.1,1.61);
-for(let k=0;k<3;k++){const u=len*(.62+.12*k);if(u>len-1)continue;box(u,h+.65,1.45,1.3,1.8,0xa46b53,-.15);arch(u,h+.2,.8,.95,.82);}
-}else if(n.profile.key==='carnegie'){
-const center=len/2,central=Math.min(len*.58,12),bw=central/3;
-for(let i=0;i<4;i++){const u=center-central/2+i*bw;box(u,h*.49,.44,h*.87,.33,W,.45);box(u,h*.92,.73,.31,.49,W,.51);box(u,.42,.68,.34,.52,shadow,.50);}
-for(let k=0;k<3;k++){const u=center+(k-1)*bw;if(k!==1)window(u,h*.35,bw*.7,h*.50,.54);}
-for(const sign of [-1,1]){const u=center+sign*(central/2+(len-central)/4);const wing=(len-central)/2;if(wing>1.25){window(u,.62,Math.min(1.35,wing*.53),h*.27);arch(u,h*.46,Math.min(1.45,wing*.56),h*.33);}
-for(let j=0;j<Math.floor(h/.55);j++)box(center+sign*(len/2-.28),(j+.5)*.55,j%2?.43:.65,.32,.23,W,.40);}
-const pw=Math.min(5,central*.68);box(center,1.55,1.65,3.1,.22,0x59656c,.60);box(center,3.3,pw*.66,.32,.45,W,.70);for(const sign of [-1,1])column(center+sign*pw*.39,1.65,3.35,.27);box(center,3.88,pw+.3,.65,2.45,W,.85);box(center,4.24,pw+.55,.18,2.7,W,.85);for(let j=0;j<5;j++)box(center,.08+j*q,pw+.8,.16,2.6-j*.32,shadow,2.0-j*.13);
-for(let u=.3;u<len;u+=.65)box(u,h+.04,.13,.3,.55,shadow,.18);
-}else if(n.profile.key==='norton'){
+if(n.profile.key==='norton'){
 const tan=0xc39c82,bronze=0xb29b60,glass=0x335b65,center=len/2,pw=Math.min(len*.76,25),ph=h*.52;
 for(let u=center-pw/2+.65;u<center+pw/2;u+=1.3){box(u,ph/2,1.25,ph,.20,glass,.64);box(u,ph/2,.09,ph,.13,bronze,.81);box(u,ph*.32,1.24,.09,.13,bronze,.81);}
 for(let k=0;k<3;k++){const u=center+(k-1)*pw*.29;column(u,2.9,ph-.36,.43);}
@@ -384,6 +353,9 @@ function buildBingham(n){
 
 // Elevation records: observations and inference are separated; all distances in metres.
 const elevationSpecs={
+ carnegie:{coverage:'West entrance, north end and rear wing photo-referenced. South openings inferred.',refs:[
+   ['Old Carnegie west front','https://commons.wikimedia.org/wiki/File:Old_Carnegie,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972699769.jpg']
+ ]},
  crounse:{coverage:'North entrance photo-referenced. Rear and side glazing inferred from the older library block.',refs:[
   ['Crounse Hall · college overview','https://www.centre.edu/life/campus-and-community/academic-facilities/crounse-hall'],
   ['North portico detail · Warren LeMay','https://commons.wikimedia.org/wiki/File:Crounse_Hall,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972975815.jpg']
@@ -458,7 +430,7 @@ sutcliffe:{"coverage":"Geotagged north elevation, architectural project descript
         "https://commons.wikimedia.org/wiki/File:Young_Hall,_Centre_College.jpg"
       ]
     ],
-    "coverage": "Multiple front/side views; rear and measurements inferred",
+    "coverage": "North portico and west return photo-referenced. Long wings and rear fenestration inferred.",
     "floors": 2,
     "wall": 9,
     "spacing": {
@@ -497,7 +469,7 @@ sutcliffe:{"coverage":"Geotagged north elevation, architectural project descript
         "https://commons.wikimedia.org/wiki/File:Breckinridge_Hall,_Centre_College.jpg"
       ]
     ],
-    "coverage": "Several modern obliques; rear and measurements inferred",
+    "coverage": "East entry and north tower photo-referenced. West and south bays inferred.",
     "floors": 3,
     "wall": 10.5,
     "spacing": {
@@ -768,7 +740,7 @@ function buildExpandedLandmark(n){
  n.expandedAudit=audit;return b.finish(new THREE.Group(),true);
 }
 
-function makeDetail(n){if(expandedKeys.has(n.profile?.key))return buildExpandedLandmark(n);if(['olin','crounse'].includes(n.profile?.key))return buildAcademicHall(n);if(elevationSpecs[n.profile?.key])return buildSurveyShell(n);const b=batch(),p=n.p,h=n.height,random=rng(n.id),pick=()=>palette[Math.floor(random()*palette.length)];
+function makeDetail(n){if(expandedKeys.has(n.profile?.key))return buildExpandedLandmark(n);if(n.photoEdge?.end&&n.profile)return buildAcademicHall(n);if(elevationSpecs[n.profile?.key])return buildSurveyShell(n);const b=batch(),p=n.p,h=n.height,random=rng(n.id),pick=()=>palette[Math.floor(random()*palette.length)];
 const floors=n.profile?.floors||Math.max(1,Math.min(8,Math.round(h/3.4))),fh=h/floors;
 const step=.5; // Detailed building walls are perimeter masonry, not filled footprints.
 const pitched=n.pitched;if(!measuredRoof(b,n))rows(p,step,(l,r,z)=>{let last=-1,start=l;for(let x=l;x<=r+step*.1;x+=step){let roof= pitched?Math.min(n.roofRise,Math.floor(dist(p,x,z)*.48/.125)*.125):0; if(last<0){last=roof;start=x;}if(roof!==last){b.box((start+x-step)/2,h+last+.10,z,x-start,.40,step,n.profile?.roofColor||n.roofColor||C.roof);start=x;last=roof;}}b.box((start+r)/2,h+last+.10,z,r-start+step,.40,step,n.profile?.roofColor||n.roofColor||C.roof);});
@@ -1105,9 +1077,15 @@ const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.posi
  if(n.academicAudit){
    const front=n.photoEdge,library=n.profile.key==='crounse';
    const {x,z,nx,nz}=front;
-   const range=Math.max(library?43:37,(library?60:48)/camera.aspect);
-   controls.target.set(x,n.baseY+(library?6.7:4.2),z);
-   camera.position.set(x+range*(nx+.24*nz),n.baseY+range*.42,z+range*(nz-.24*nx));
+   const focus={carnegie:[31,4.4,-.3],young:[29,5.1,-.46]}[n.profile.key];
+   const range=focus?focus[0]:Math.max(library?43:37,(library?60:48)/camera.aspect);
+   const tilt=focus?.[2]??.24;
+   controls.target.set(x,n.baseY+(focus?.[1]??(library?6.7:4.2)),z);
+   camera.position.set(x+range*(nx+tilt*nz),n.baseY+range*(focus ? .55 : .42),z+range*(nz-tilt*nx));
+   if(n.profile.key==='breck'){
+     controls.target.set(x-11,n.baseY+8.15,z-1);
+     camera.position.set(x+12,n.baseY+18,z-34);
+   }
    walkPoint=catalog.get(String(n.id))?.walk||{x:x+nx*16,z:z+nz*16,yaw:Math.atan2(nx,nz)};
  }
  controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'photo-referenced exterior · '+(n.roofSource||'estimated roof heights'):n.profile?.doors?'photo-referenced exterior · entrance and window details estimated':elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · '+(n.evidence?'LiDAR roof geometry':'inferred roof')+' · inferred side details':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}

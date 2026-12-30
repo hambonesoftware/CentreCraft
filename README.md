@@ -8,6 +8,16 @@ Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The cam
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
 
+## Old Carnegie, Breckinridge and Young · 3.3
+
+Each entrance now uses the full wall on either side of the mapped path. Open a workshop view to check the evidence, then choose **Walk here** to approach at eye level.
+
+| Workshop | Approach | Detail and limits |
+| --- | --- | --- |
+| [Old Carnegie](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198109&view=front) | [West court](https://hambonesoftware.github.io/CentreCraft/?building=843198109&view=walk) | Four pilasters, paired columns and red tile hips frame the original library. The south end mirrors the north. |
+| [Breckinridge Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198114&view=orbit) | [East entrance](https://hambonesoftware.github.io/CentreCraft/?building=843198114&view=walk) | Three front dormers, a fanlight and a north tower with a copper cap. The tower peak is inferred above the measured main roof. |
+| [Young Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198108&view=front) | [North portico](https://hambonesoftware.github.io/CentreCraft/?building=843198108&view=walk) | A round window and paired columns mark the north entrance. The long wings and rooftop services are estimates. |
+
 ## Olin and the library · 3.2
 
 | Workshop | Walk to the entrance | Reference coverage |

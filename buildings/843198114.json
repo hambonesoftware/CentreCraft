@@ -1,0 +1,45 @@
+{
+  "id": "843198114",
+  "references": [
+    [
+      "East entrance · PCN02WPS",
+      "https://commons.wikimedia.org/wiki/File:Breckinridge_Hall_exterior,_Centre_College,_May_2022.jpg"
+    ],
+    [
+      "East approach · PCN02WPS",
+      "https://commons.wikimedia.org/wiki/File:Breckinridge_Hall,_Centre_College.jpg"
+    ],
+    [
+      "North tower · Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Breckinridge_Hall,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972670814.jpg"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198114.jpg"
+    ]
+  ],
+  "observed": "The east doorway has a fanlight under a broken pediment. Three dormers face the approach. A brick tower rises on the north side to a louvred belfry and green cap.",
+  "assumptions": "The south and west windows, tower height, precise spire curvature and hidden returns are estimates. The LiDAR upper surface describes the main roof below the spire.",
+  "expect": {
+    "width": 20.6,
+    "depth": 51.81,
+    "towers": 1,
+    "dormers": 8,
+    "doors": 2,
+    "arches": 1
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compared the central arched doorway, divided pediment, sash spacing and three dormers. The arch joints and hardware are simplified."
+    },
+    "right": {
+      "reference": 2,
+      "note": "The north oblique shows the brick tower, circular opening, white louvers and curved cap. Trees and the adjacent building obscure part of this elevation."
+    },
+    "roof": {
+      "reference": 3,
+      "note": "Compared the wider east block, cross hip, tower position and the four dormers on the long north slope. Dormer cheeks are approximate."
+    }
+  }
+}

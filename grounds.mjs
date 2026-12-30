@@ -361,6 +361,24 @@ function gardens({place,ground,stop}){
    box(0,5.55,0,.57,.13,.57,sash);
    box(0,5.68,0,.28,.18,.28,sash);
  }
+ // Paving between Young and Olin and the smaller west court at Carnegie.
+ // Local offsets follow the entrance normals and the mapped path junctions.
+ const young=place(-33.52,55.07,3.072).pos;
+ ground.surface([[-8.21,0],[8.21,0],[8.21,3.15],[6.52,6.38],[4.41,8.38],[-4.41,8.38],
+   [-8.21,4.14],[-8.21,0]].map(p=>young(...p)),.104,0xc9b69d,1);
+ for(const d of [-4,-2,0,2,4])ground.ribbon([young(d,2.94),young(d,8.35)],.045,.133,0x9e9283);
+ for(const d of [4.63,6.36])ground.ribbon([young(-6.1,d),young(6.46,d)],.045,.138,0x9e9283);
+ const carnegie=place(143.585,61.805,-1.671).pos;
+ ground.surface([[-4,0],[4,0],[4,3.72],[2.45,5.46],[-2.52,5.46],[-4,3.72],[-4,0]].map(p=>carnegie(...p)),.095,0xc9b89d,1);
+ ground.ribbon([carnegie(0,4.69),carnegie(-1.13,9.52)],2.73,.104,0xc9b89d);
+ for(const s of [-1,1]){
+   for(let j=0;j<8;j++)bush(...carnegie(s*(4.91+1.12*j),1.29));
+   const {box}=place(...carnegie(4.48*s,2.96));
+   box(0,.33,0,.27,.51,.27,sash);
+   box(0,1.75,0,.085,2.85,.085,sash);
+   box(0,3.32,0,.27,.39,.27,0xf0dbc1);
+   for(const y of [3.1,3.55])box(0,y,0,.41,.13,.41,sash);
+ }
  // The flared landing meets the full width of the Olin steps.
  const landing=place(-36.825,18.76,1.48).pos;
  ground.surface([[-19,2.63],[-19,5.4],[-7,7.18],[-4,11.5],[4,11.5],[8,7.14],

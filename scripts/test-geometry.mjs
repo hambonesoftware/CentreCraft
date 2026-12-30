@@ -15,7 +15,7 @@ source+='\nexport {profiles,elevationSpecs,photoFront,buildSurveyShell,buildAcad
 globalThis.__mockThree=mock;
 const {profiles,elevationSpecs,photoFront,buildSurveyShell,buildAcademicHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
-for(const key of ['bingham','young','breck']){
+for(const key of ['bingham']){
  const profile=profiles.find(p=>p.key===key);
  const f=data.features.find(f=>String(f.id)===profile.id&&f.kind==='building');
  assert(f,key+' footprint missing');
@@ -76,12 +76,12 @@ assert.equal(synthetic.trees.length,8);
 console.log('Validated permanent landscaping:',restored.hedges.length,'hedge runs;',restored.trees.length,'mature trees;',restored.skipped.length,'conflicts or duplicates; mapped hedge ways:',features('hedge').length);
 const academicGround=surveyGround(dem);
 const roofEvidence=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8')).buildings;
-for(const [key,pathId,span] of [['olin','1363914396',44.73],['crounse','1363881584',15.1]]){
+for(const [key,pathId,span] of [['olin','1363914396',44.73],['crounse','1363881584',15.1],['young','1363881605',16.08],['carnegie','1363881583',29.12],['breck','1363881602',20.60]]){
  const profile=profiles.find(p=>p.key===key);
  const f=features('building').find(f=>String(f.id)===profile.id);
  assert(f,key+' footprint missing');
  const edge=photoFront(f.points,profile);
- assert(edge&&(key==='olin'?edge.nx>.97:edge.nz<-.97),key+' entrance faces the wrong direction');
+ assert(edge&&(key==='carnegie'?edge.nx<-.97:['olin','breck'].includes(key)?edge.nx>.97:edge.nz<-.97),key+' entrance faces the wrong direction');
  assert(Math.abs(edge.len-span)<.4,key+' front split at path node');
  const baseY=academicGround.foundation(f.points),rec=roofEvidence[profile.id];
  const accepted=compatibleLandmarkRoof(profile,rec,baseY,dem.referenceElevation);
@@ -92,12 +92,23 @@ for(const [key,pathId,span] of [['olin','1363914396',44.73],['crounse','13638815
  const path=features('path').find(f=>String(f.id)===pathId);
  assert(path&&[path.points[0],path.points.at(-1)].some(([u,v])=>Math.hypot(x-u,z-v)<1.5),key+' entrance disconnected from path');
  assert(count>1000&&count<500000&&a.brickVoxels>1000,key+' voxel budget');
- assert(a.stairs>0&&a.vents>0&&a.peak>n.height,key+' missing stairs or roof details');
+ assert(a.stairs>0&&(a.vents>0||a.dormers===8)&&a.peak>n.height,key+' missing stairs or roof details');
  if(key==='olin'){
    assert.equal(a.eastColumns,6);
    assert.equal(a.wingWindowBays,4);
    assert(a.northDisplay&&a.doors===3,'Olin north display or entrance missing');
    assert.equal(a.roofWell,'U-shaped');
+ }else if(key==='carnegie'){
+   assert.equal(a.pilasters,4);
+   assert.equal(a.arches,8);
+   assert.equal(a.columns,2);
+ }else if(key==='young'){
+   assert.equal(a.columns,2);
+   assert(a.oculus&&a.gables===1&&a.doors===3);
+ }else if(key==='breck'){
+   assert.equal(a.towers,1);
+   assert.equal(a.dormers,8);
+   assert.equal(a.arches,1);
  }else{
    assert.equal(a.columns,4);
    assert.equal(a.arches,5);

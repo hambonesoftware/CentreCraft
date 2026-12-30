@@ -169,7 +169,7 @@ function describe(id,f){
      audit={instances,windows:g.windowOpenings,columns:g.porchColumns??g.eastColumns};
      if(n.academicAudit){
        height=g.peak;
-       audit={instances,windows:g.windowOpenings,columns:g.columns,arches:g.arches,doors:g.doors,gables:g.gables,vents:g.vents};
+       audit={instances,windows:g.windowOpenings,columns:g.columns,arches:g.arches,doors:g.doors,gables:g.gables,vents:g.vents,dormers:g.dormers,towers:g.towers};
      }
      anchor=n.academicAudit?.entrance||profile.doors?.find(([x,z])=>Math.abs((x-front.x)*front.nx+(z-front.z)*front.nz)<.28);
    }else{
@@ -185,8 +185,8 @@ function describe(id,f){
    assert(instances>0,'No geometry');
  }
  assert([fit.x,fit.z,dimensions.width,dimensions.depth,baseY,height].every(Number.isFinite)&&height>0);
- let walk=walkPosition(front,anchor||[front.x,front.z],key==='crounse'?22:key==='olin'?17:12);
- if(walk&&edge?.end)walk.pitch=key==='crounse'?.245:.2;
+ let walk=walkPosition(front,anchor||[front.x,front.z],({crounse:22,olin:17,young:19,breck:15,carnegie:18})[key]??12);
+ if(walk&&edge?.end)walk.pitch=({crounse:.245,young:.25,breck:.252,carnegie:.17})[key]??.2;
  if(!walk){
    for(const other of [...walls].sort((a,b)=>b.len-a.len)){
      walk=walkPosition(other,[other.x,other.z]);

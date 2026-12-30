@@ -1,0 +1,52 @@
+{
+  "id": "843198109",
+  "references": [
+    [
+      "West front · Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Old_Carnegie,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972699769.jpg"
+    ],
+    [
+      "Entrance detail · Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Old_Carnegie,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972699154.jpg"
+    ],
+    [
+      "North end · Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Old_Carnegie,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972976985.jpg"
+    ],
+    [
+      "Rear wing · Wikimedia Commons",
+      "https://commons.wikimedia.org/wiki/File:CentreCollege-oldcarnegie-back.JPG"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198109.jpg"
+    ]
+  ],
+  "observed": "A central entrance and three broad upper window groups sit between four brick pilasters. Round-headed outer windows continue around the north end. The roof is red tile with projecting eaves.",
+  "assumptions": "The south end mirrors the north. The older rear photograph is partly obscured. Relief details, the rear window pattern and roof services are estimates.",
+  "expect": {
+    "width": 29.12,
+    "depth": 21.11,
+    "columns": 2,
+    "arches": 8,
+    "doors": 2
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Matched the two outer arches, three triplets, pilasters and columned entrance. Capitals and keystones are simplified."
+    },
+    "left": {
+      "reference": 2,
+      "note": "Compared the three paired lower windows and arches above with the narrower two-bay return and chimney. The brick relief is simplified."
+    },
+    "rear": {
+      "reference": 3,
+      "note": "The older oblique shows a projecting service wing and two chimneys. The rear has simplified glazing and omits the basement detail."
+    },
+    "roof": {
+      "reference": 4,
+      "note": "Compared the long west hip and smaller east wing surrounding a recessed light well. Tile courses and the inner slopes are approximate."
+    }
+  }
+}
