@@ -1,9 +1,13 @@
+import {buildHall} from './halls.mjs';
 import {buildCenter} from './centers.mjs';
 import {cutWall,glazing} from './facade.mjs';
 
 // Path nodes divide the front elevations. Read adjacent segments as
 // one face. The western library wing is longer than either portico segment.
 const entrances={
+ pearl:{point:[245.48,-163.50],width:27.48,normal:[0,1]},
+ northside:{point:[194.13,-348.84],width:7.00,normal:[0,1]},
+ bingham:{point:[-146.26,-75.01],width:27.38,normal:[1,0]},
  norton:{point:[223.6,46.18],width:37.34,normal:[-.8,-.6]},
  roush:{point:[130.65,-100.83],width:72.40,normal:[-1,0],segments:3},
  sutcliffe:{point:[115.3,79.8],width:13.71,normal:[0,-1]},
@@ -50,7 +54,9 @@ export function buildAcademic(n,b){
  const X=i=>plan[i][0],Z=i=>plan[i][1];
  const audit={windowOpenings:0,brickVoxels:0,arches:0,columns:0,gables:0,doors:0,vents:0,
     entrance:[x,z],frontSpan:edge.len,roofSource:n.evidence?'LiDAR heights and aerial planes':'Estimated planes'};
- const colors=olin?[0xb97756,0xad674e,0xa86750,0xa05d46,0xb36b4e]:[0x925239,0x98533c,0xa45c46,0x95513d,0x8c4839];
+ const colors=n.profile.key==='northside'?[0x9f4f35,0xa65639,0xa85436,0xad5b38]:
+   n.profile.key==='pearl'?[0xa5573b,0xab5f41,0xb46542,0xa95738]:
+   n.profile.key==='bingham'?[0x885036,0x925939,0x965737,0x8a4d38]:olin?[0xb97756,0xad674e,0xa86750,0xa05d46,0xb36b4e]:[0x925239,0x98533c,0xa45c46,0x95513d,0x8c4839];
  let seed=Number(n.id);
  const brick=()=>{audit.brickVoxels++;return colors[((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>11)%colors.length];};
  const box=(u,y,v,w,h,d,c,yaw=0)=>{
@@ -235,7 +241,9 @@ export function buildAcademic(n,b){
    }
  }
  const datum=n.evidence,peak=datum?datum.peakElevationM-datum.eaveElevationM:0;
- if(['norton','roush','sutcliffe'].includes(n.profile.key)){
+ if(['pearl','northside','bingham'].includes(n.profile.key)){
+   buildHall({n,plan,world,box,grade,face,wall,column,hip,inscription,stair,audit,peak});
+ }else if(['norton','roush','sutcliffe'].includes(n.profile.key)){
    buildCenter({n,plan,world,box,grade,face,brick,column,hip,equipment,inscription,stair,audit,roundel});
  }else if(['young','carnegie','breck'].includes(n.profile.key)){
    const kit={wall,box,face,column,stair,hip,pediment,equipment,inscription,grade,audit,edge,peak,n,colors,X,Z};

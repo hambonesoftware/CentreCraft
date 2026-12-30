@@ -1,6 +1,7 @@
 // Exercise the same landmark geometry generator against real mapped footprints.
 // Renderer stubs validate geometry transforms without needing a GPU.
 import fs from 'node:fs';
+import {buildAcademic} from '../academic.mjs';
 import {surveyGround} from '../facade.mjs';
 import {oldPlan,buildOldCentre} from '../old-centre.mjs';
 import assert from 'node:assert/strict';
@@ -11,22 +12,10 @@ class InstancedMesh{constructor(geo,mat,n){this.instanceMatrix={};this.n=n;}setM
 const mock={BoxGeometry:class{},MeshStandardMaterial:class{},Group,Object3D,InstancedMesh};
 let source=fs.readFileSync('campus.js','utf8').replace('./facade.mjs',new URL('../facade.mjs',import.meta.url).href)
  .replace('./academic.mjs',new URL('../academic.mjs',import.meta.url).href).replace("import * as THREE from 'three';","const THREE=globalThis.__mockThree;");
-source+='\nexport {buildingBase,profiles,elevationSpecs,photoFront,buildSurveyShell,buildAcademicHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre};';
+source+='\nexport {buildingBase,profiles,elevationSpecs,photoFront,buildAcademicHall,buildResidence,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre};';
 globalThis.__mockThree=mock;
-const {buildingBase,profiles,elevationSpecs,photoFront,buildSurveyShell,buildAcademicHall,buildExpandedLandmark,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {buildingBase,profiles,elevationSpecs,photoFront,buildAcademicHall,buildResidence,frame,oldCentreGrounds,measuredRoof,roofElevation,compatibleLandmarkRoof,restoreOldCentreLandscape,voxelHedge,oldCentreFrame,assembleOldCentre}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2]||'_site/campus-data.json','utf8'));
-for(const key of ['bingham']){
- const profile=profiles.find(p=>p.key===key);
- const f=data.features.find(f=>String(f.id)===profile.id&&f.kind==='building');
- assert(f,key+' footprint missing');
- const edge=photoFront(f.points,profile);assert(edge,key+' facade missing');
- count=0;
- const n={id:f.id,p:f.points,height:profile.height,profile,photoEdge:edge};
- buildSurveyShell(n);
- assert(count>1000&&count<500000,key+' unexpected geometry count: '+count);
- console.log('Validated voxel geometry:',key,count,'instances; references:',elevationSpecs[key].refs.length);
-}
-
 const dem=JSON.parse(fs.readFileSync('_site/terrain.json','utf8'));
 const height=(x,z)=>{const u=Math.max(0,Math.min(dem.nx-1,(x-dem.x0)/dem.dx)),v=Math.max(0,Math.min(dem.nz-1,(z-dem.z0)/dem.dz));const i=Math.min(dem.nx-2,Math.floor(u)),j=Math.min(dem.nz-2,Math.floor(v)),a=u-i,b=v-j,k=j*dem.nx+i,g=dem.offsetCm;return ((g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+dem.nx]*(1-a)+g[k+dem.nx+1]*a)*b)/100;};
 const historic=data.features.find(f=>String(f.id)==='862174546');assert(historic);
@@ -76,12 +65,12 @@ assert.equal(synthetic.trees.length,8);
 console.log('Validated permanent landscaping:',restored.hedges.length,'hedge runs;',restored.trees.length,'mature trees;',restored.skipped.length,'conflicts or duplicates; mapped hedge ways:',features('hedge').length);
 const academicGround=surveyGround(dem);
 const roofEvidence=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8')).buildings;
-for(const [key,pathId,span] of [['olin','1363914396',44.73],['crounse','1363881584',15.1],['young','1363881605',16.08],['carnegie','1363881583',29.12],['breck','1363881602',20.60],['norton','1363909967',37.34],['roush','1363881589',72.4],['sutcliffe','1363914418',13.71]]){
+for(const [key,pathId,span] of [['pearl','1363888869',27.48],['northside','1363914399',7],['bingham','1363914416',27.38],['olin','1363914396',44.73],['crounse','1363881584',15.1],['young','1363881605',16.08],['carnegie','1363881583',29.12],['breck','1363881602',20.60],['norton','1363909967',37.34],['roush','1363881589',72.4],['sutcliffe','1363914418',13.71]]){
  const profile=profiles.find(p=>p.key===key);
  const f=features('building').find(f=>String(f.id)===profile.id);
  assert(f,key+' footprint missing');
  const edge=photoFront(f.points,profile);
- assert(edge&&(key==='norton'?edge.nx<-.77&&edge.nz<-.57:['carnegie','roush'].includes(key)?edge.nx<-.97:['olin','breck'].includes(key)?edge.nx>.97:edge.nz<-.97),key+' entrance faces the wrong direction');
+ assert(edge&&(['pearl','northside'].includes(key)?edge.nz>.97:key==='norton'?edge.nx<-.77&&edge.nz<-.57:['carnegie','roush'].includes(key)?edge.nx<-.97:['olin','breck','bingham'].includes(key)?edge.nx>.97:edge.nz<-.97),key+' entrance faces the wrong direction');
  assert(Math.abs(edge.len-span)<.4,key+' front split at path node');
  const baseY=buildingBase(academicGround,f.points,profile),rec=roofEvidence[profile.id];
  const accepted=compatibleLandmarkRoof(profile,rec,baseY,dem.referenceElevation);
@@ -92,8 +81,42 @@ for(const [key,pathId,span] of [['olin','1363914396',44.73],['crounse','13638815
  const path=features('path').find(f=>String(f.id)===pathId);
  assert(path&&[path.points[0],path.points.at(-1)].some(([u,v])=>Math.hypot(x-u,z-v)<1.5),key+' entrance disconnected from path');
  assert(count>1000&&count<500000&&a.brickVoxels>1000,key+' voxel budget');
- assert(a.stairs>0&&(a.vents>0||a.dormers===8)&&a.peak>n.height,key+' missing stairs or roof details');
- if(key==='norton'){
+ assert(a.stairs>0&&(a.vents>0||a.dormers>0||a.towers>0)&&a.peak>n.height,key+' missing stairs or roof details');
+ if(['pearl','northside','bingham'].includes(key)){
+   assert(accepted&&a.windowOpenings>60&&a.doors>=2,key+' survey or fenestration');
+   if(a.dormers){
+     // Sample the emitted mesh in the site's horizontal coordinates. A sill
+     // must overlap the actual hip below it, including on the setback wing.
+     const sills=[],plates=[],color=key==='bingham'?0x3e4048:0x606465;
+     buildAcademic(n,{box(x,y,z,w,h,d,c,angle){
+       const u=x*Math.cos(angle)-z*Math.sin(angle),v=x*Math.sin(angle)+z*Math.cos(angle);
+       if(c===0xf2ebdc&&h===.24&&[1.38,1.87].includes(Math.min(w,d)))sills.push({u,v,y,w,d});
+       if(c===color&&w>2&&d>2)plates.push({u,v,y,w,h,d});
+     }});
+     assert.equal(sills.length,a.dormers);
+     for(const sill of sills){
+       const along=sill.d>sill.w;
+       const supported=(u,v)=>plates.some(p=>Math.abs(p.u-u)<p.w/2&&Math.abs(p.v-v)<p.d/2&&Math.abs(p.y-sill.y)<.12+p.h/2);
+       const seated=[-.5,.5].every(t=>supported(sill.u+(along?0:t*(sill.w-.06)),sill.v+(along?t*(sill.d-.06):0)));
+       assert(seated,key+' unsupported dormer at '+JSON.stringify(sill));
+     }
+   }
+   if(key==='bingham'){
+     assert.equal(a.columns,4);
+     assert.equal(a.dormers,14);
+     assert.equal(a.frontDormers,6);
+     assert(Math.abs(a.entryOffset+7.68)<.2);
+   }else{
+     assert.equal(a.towers,1);
+     assert.equal(a.arches,1);
+     assert(a.towerPeak>a.mainPeak);
+     if(key==='pearl'){
+       assert(a.oculus&&a.columns===6&&a.dormers===14);
+       assert(a.westSteps>a.eastSteps&&a.eastSteps>0,'Check Pearl side door grades');
+       assert(n.extraFootprint?.length>=4);
+     }else assert(a.gables===4&&a.stairLights===2);
+   }
+ }else if(key==='norton'){
    assert.equal(a.piers,7);
    assert.equal(a.skylights,4);
    assert(a.doors>=4&&a.canopies===2);
@@ -133,18 +156,16 @@ for(const [key,pathId,span] of [['olin','1363914396',44.73],['crounse','13638815
  console.log(profile.name+' reconstruction audit',JSON.stringify(report));
 }
 const expandedAudit=[];
-for(const key of ['pearl','northside','nevin','cooper','lamotte','stevenson','caldwell','cheek','yerkes']){
+for(const key of ['nevin','cooper','lamotte','stevenson','caldwell','cheek','yerkes']){
  const profile=profiles.find(p=>p.key===key),f=data.features.find(f=>String(f.id)===profile.id&&f.kind==='building');assert(f,key+' footprint missing');
  const edge=photoFront(f.points,profile);assert(edge,key+' facade missing');
  const baseY=Math.max(...f.points.map(([x,z])=>height(x,z)))+.06;
  const rec=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8')).buildings[profile.id];
  const accepted=compatibleLandmarkRoof(profile,rec,baseY,dem.referenceElevation);
  const n={id:profile.id,p:f.points,profile,photoEdge:edge,baseY,groundHeight:height,evidence:accepted?rec:null,height:accepted?Math.max(2.5,rec.eaveElevationM-dem.referenceElevation-baseY):profile.height};
- count=0;buildExpandedLandmark(n);
+ count=0;buildResidence(n);
  assert(count>1000&&count<500000,key+' voxel budget '+count);
  assert(n.expandedAudit.entrance&&n.expandedAudit.windowOpenings>0&&n.expandedAudit.brickVoxels>1000,key+' masonry/entrance missing');
- if(key==='pearl'||key==='northside')assert(n.expandedAudit.tower,key+' tower missing');
- if(key==='pearl')assert(n.expandedAudit.oculus,key+' circular window missing');
  if(key==='nevin')assert.equal(n.expandedAudit.porchColumns,4);
  if(profile.doors){
    const a=n.expandedAudit;

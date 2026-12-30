@@ -246,8 +246,8 @@ function buildResidence(n){
 
 const profiles=[
 ...residences,
-{"key":"pearl","name":"Pearl Hall","id":"843198944","bearing":65.623367371171,"height":9.5,"floors":3,"roof":"hip","roofColor":6647914,"photo":"https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972960335.jpg"},
-{"key":"northside","name":"Northside Hall","id":"862174542","bearing":0,"height":10.5,"floors":3,"roof":"hip","roofColor":8292993,"photo":"https://grace-design.com/our-work/centre-college-northside-residence-hall"},
+{"key":"pearl","name":"Pearl Hall","id":"843198944","bearing":4.05,"height":8.2,"floors":3,"roof":"hip","roofColor":6647914,"photo":"https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972960335.jpg"},
+{"key":"northside","name":"Northside Hall","id":"862174542","bearing":5.66,"height":11.6,"floors":3,"roof":"hip","roofColor":8292993,"photo":"https://grace-design.com/our-work/centre-college-northside-residence-hall"},
 {"key":"sutcliffe","name":"Sutcliffe Hall","id":"339750625","bearing":191.35073839662,"height":12,"floors":3,"roof":"hip","roofColor":9081483,"photo":"https://commons.wikimedia.org/wiki/File:Sutcliffe_Hall,_Centre_College,_Walnut_Street,_Danville,_KY.jpg"},
 
 {"key":"bingham","name":"Bingham Hall","id":"843198953","bearing":270,"photo":"https://www.centre.edu/life/housing-dining/residence-halls","height":7.25,"roofColor":4278093,"roof":"hip","floors":2},
@@ -264,68 +264,6 @@ function photoFront(p,profile){
  if(selected)return selected;
  const bearing=profile.bearing*Math.PI/180;const desiredX=-Math.sin(bearing),desiredZ=Math.cos(bearing);let best=null;
 for(let i=1;i<p.length;i++){const a=p[i-1],q=p[i],dx=q[0]-a[0],dz=q[1]-a[1],len=Math.hypot(dx,dz);if(len<2)continue;const ux=dx/len,uz=dz/len;let nx=-uz,nz=ux;if(inside(p,(a[0]+q[0])/2+nx*.25,(a[1]+q[1])/2+nz*.25)){nx=-nx;nz=-nz;}const facing=nx*desiredX+nz*desiredZ;if(facing<.5)continue;const score=len*facing*facing;if(!best||score>best.score)best={i,a,ux,uz,nx,nz,len,score};}return best;}
-/** Bingham: full perimeter masonry shell; no opaque core behind openings.
- * The footprint is mapped. Photo fixes the two visible levels, portico, sash
- * windows, charcoal roof and dormers. Remaining elevations are inferred.
- */
-function buildBingham(n){
- const b=batch(),p=n.p,h=n.height,v=.125,random=rng(n.id);
- const brick=[0x9a5e40,0x9e6446,0xaa6d4d,0x936044,0xb07957,0xa16a4c,0x986447],cream=0xe9e4d6,stone=0xc8c4b5,glass=0x364b54,roof=0x41474d;
- const choose=()=>brick[Math.floor(random()*brick.length)];
- const q=(x)=>Math.round(x/v)*v;
- const front=n.photoEdge?.i;
- let rear=0,score=-Infinity;
- for(let i=1;i<p.length;i++){if(i===front)continue;const a=p[i-1],c=p[i],dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz);if(len<.1)continue;let nx=-dz/len,nz=dx/len;if(inside(p,(a[0]+c[0])/2+nx*.25,(a[1]+c[1])/2+nz*.25)){nx=-nx;nz=-nz;}const value=len*(-nx*(n.photoEdge?.nx||1)-nz*(n.photoEdge?.nz||0));if(value>score){score=value;rear=i;}}
- for(let i=1;i<p.length;i++){
-  const a=p[i-1],c=p[i],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.125)continue;
-  const ux=dx/L,uz=dz/L;let nx=-uz,nz=ux;if(inside(p,(a[0]+c[0])/2+nx*.25,(a[1]+c[1])/2+nz*.25)){nx=-nx;nz=-nz;}const ang=-Math.atan2(uz,ux);
-  const box=(u,y,w,hh,dep,col,out=0)=>b.box(a[0]+ux*u+nx*out,y,a[1]+uz*u+nz*out,w,hh,dep,col,ang);
-  const center=L/2, isFront=i===front,isRear=i===rear,portico=isFront&&L>8, pw=Math.min(9.25,L*.34);
-  const count=Math.max(1,Math.round(L/3)),spacing=L/count,winW=q(Math.min(1.0,spacing*.58));
-  const openings=[];
-  for(let k=0;k<count;k++){const u=q((k+.5)*spacing);if(u<.75||u>L-.75)continue;for(let f=0;f<2;f++){if(portico&&Math.abs(u-center)<pw*.38&&f===0)continue;if(isRear&&Math.abs(u-center)<1.3&&f===0)continue;openings.push({u,w:winW,bottom:q(.85+f*h/2),top:q(.85+f*h/2+1.75),door:false});}}
-  if(portico||isRear&&L>5)openings.push({u:center,w:1.625,bottom:.25,top:2.875,door:true});
-  const cuts=(u,y)=>openings.some(o=>u>o.u-o.w/2-.075&&u<o.u+o.w/2+.075&&y>o.bottom-.04&&y<o.top+.04);
-  // Every visible course is genuine masonry geometry, with alternating bonds.
-  for(let j=0;j<Math.ceil(h/v);j++){const bottom=j*v,hh=Math.min(v,h-bottom),y=bottom+hh/2;
-   for(let start=j%2?-.125:0;start<L;start+=.25){let left=Math.max(0,start),right=Math.min(L,start+.25);if(right-left<.03)continue;const u=(left+right)/2;if(cuts(u,y))continue;box(u,y,right-left-.009,hh-.008,.375,choose(),-.1875);}
-  }
-  box(center,.17,L,.34,.42,stone,-.15);box(center,h-.13,L+.2,.25,.48,cream,-.08);box(center,h+.06,L+.32,.125,.60,cream,-.05);
-  for(const o of openings){const hh=o.top-o.bottom,cy=(o.bottom+o.top)/2,w=o.w;
-   // Glazing is set into the actual opening, not pasted on the outside.
-   box(o.u,cy,w,hh,.075,o.door?0x6b6557:glass,-.24);
-   for(const sign of [-1,1])box(o.u+sign*(w/2+.045),cy,.09,hh+.12,.24,cream,-.10);
-   for(const y of [o.bottom,o.top])box(o.u,y,w+.18,.095,.24,cream,-.10);
-   box(o.u,o.bottom-.09,w+.26,.125,.48,stone,.025);
-   if(!o.door){box(o.u,cy,.045,hh,.09,cream,-.15);for(let m=1;m<6;m++)box(o.u,o.bottom+hh*m/6,w,.035,.09,cream,-.15);for(const sign of [-1,1])box(o.u+sign*w/4,cy,.035,hh,.09,cream,-.15);}
-   else{box(o.u,cy,.065,hh,.09,cream,-.14);box(o.u,2.35,w,.09,.09,cream,-.14);for(const sign of [-1,1])box(o.u+sign*.12,1.25,.065,.065,.09,0xb49962,-.13);}
-  }
-  if(portico){
-   const ph=h-.60,out=2.60;
-   for(let k=0;k<4;k++){const u=center-pw*.43+k*pw*.86/3,rad=.375;
-    for(let j=0;j<Math.ceil((ph-.5)/v);j++){const rr=rad*(1-.12*j/Math.ceil(ph/v));for(let dz=-Math.floor(rr/v);dz<=Math.floor(rr/v);dz++){const width=2*Math.sqrt(Math.max(0,rr*rr-(dz*v)**2));if(width<v*.2)continue;box(u,.42+(j+.5)*v,Math.max(v,q(width)),v,v,cream,out+dz*v);}}
-    box(u,.24,1.0,.25,1.0,stone,out);box(u,ph-.04,.95,.22,.95,cream,out);
-   }
-   box(center,ph+.23,pw+.40,.54,3.8,cream,1.18);box(center,ph+.57,pw+.68,.15,4.05,stone,1.18);
-   for(let k=0;k<Math.ceil(1.75/v);k++){const w=(pw+.68)*(1-k*v/1.75);box(center,ph+.7+(k+.5)*v,w,v,4.02,roof,1.18);box(center,ph+.7+(k+.5)*v,w,v,.18,cream,3.20);if(w>.5)box(center,ph+.7+(k+.5)*v,w-.4,v,.08,stone,3.31);}
-   for(let j=0;j<4;j++)box(center,.06+j*v,pw+1.2,.15,3.9-j*.44,stone,2.0-j*.20);
-  }
-  if(isRear&&L>5){box(center,.06,Math.min(L*.8,14),.16,4.5,stone,2.0);for(let j=0;j<3;j++)box(center,.07+j*v,3.5,.15,1.9-j*.35,cream,1.05-j*.18);}
-  // Dormers along both long roof slopes. Their positions on the rear are inferred.
-  if((isFront||isRear)&&L>10){const dcount=Math.max(2,Math.round(L/6));for(let k=0;k<dcount;k++){const u=(k+.5)*L/dcount;if(portico&&Math.abs(u-center)<pw*.55)continue;
-   const yy=h+1.05,dw=1.18,dormerDepth=1.6;
-   box(u,yy,dw,1.6,dormerDepth,cream,-1.05);box(u,yy,.79,1.12,.12,glass,-.20);box(u,yy,.045,1.12,.08,cream,-.12);box(u,yy,.79,.045,.08,cream,-.12);
-   for(let t=0;t<6;t++){box(u,yy+.8+(t+.5)*v,dw+.22-t*.18,v,dormerDepth+.2,roof,-1.05);box(u,yy+.8+(t+.5)*v,dw+.20-t*.18,v,.12,cream,-.17);}
-  }}
- }
- // Roof is a stepped skin, not a solid prism: each horizontal strip follows
- // the mapped perimeter. Equal-height runs are merged to keep mobile GPU cost bounded.
- const rise=Math.min(3.2,n.roofRise+0.6),step=.25;
- rows(p,step,(l,r,z)=>{let start=l,last=-1;for(let x=l;x<=r+.001;x+=step){const y=Math.min(rise,Math.floor(dist(p,x,z)*.65/v)*v);if(last<0){start=x;last=y;}if(y!==last){b.box((start+x-step)/2,h+last+.08,z,x-start,.30,step,roof);start=x;last=y;}}b.box((start+r)/2,h+last+.08,z,r-start+step,.30,step,roof);});
- return b.finish(new THREE.Group(),true);
-}
-
-
 // Elevation records: observations and inference are separated; all distances in metres.
 const elevationSpecs={
  carnegie:{coverage:'West entrance, north end and rear wing photo-referenced. South openings inferred.',refs:[
@@ -340,8 +278,8 @@ const elevationSpecs={
    refs:[['Centre residence halls',housingPage],['Overhead reference','./reference-images/'+r.id+'.jpg'],['Residence geometry','./residence-audit.json']]
  }])),
 
-pearl:{"coverage":"Multiple front/oblique photographs; H-shaped footprint and tower confirmed; other elevations and dimensions estimated","refs":[["West Main Street oblique · geotagged Wikimedia","https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972960335.jpg"],["Second exterior angle","https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972395901.jpg"],["Tower and porch detail","https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972395731.jpg"],["College residence photographs","https://www.centre.edu/life/housing-dining/residence-halls"]]},
-northside:{"coverage":"Architect's aerial and college exterior photographs; south approach inferred from campus map; rear details estimated","refs":[["Architect project gallery","https://grace-design.com/our-work/centre-college-northside-residence-hall"],["College residence information","https://www.centre.edu/life/housing-dining/residence-halls/northside-hall"],["Official campus map","https://www.centre.edu/documents/campus-map-accessibility-locations-2024"]]},
+pearl:{"coverage":"South porches and lantern based on photographs. Tower height and courtyard elevations estimated.","refs":[["West Main Street oblique · geotagged Wikimedia","https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972960335.jpg"],["Second exterior angle","https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972395901.jpg"],["Tower and porch detail","https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972395731.jpg"],["College residence photographs","https://www.centre.edu/life/housing-dining/residence-halls"]]},
+northside:{"coverage":"South stair tower and twin gables from the college photograph. Rear windows and tower height estimated.","refs":[["Architect project gallery","https://grace-design.com/our-work/centre-college-northside-residence-hall"],["College residence information","https://www.centre.edu/life/housing-dining/residence-halls/northside-hall"],["Official campus map","https://www.centre.edu/documents/campus-map-accessibility-locations-2024"]]},
 nevin:{"coverage":"College front photograph and historical exterior; entrance bearing inferred from campus map; rear details estimated","refs":[["College residence photographs","https://www.centre.edu/life/housing-dining/residence-halls"],["Historical exterior photograph","https://centre.omeka.net/items/show/1061"],["Official campus map","https://www.centre.edu/documents/campus-map-accessibility-locations-2024"]]},
 norton:{coverage:'Corner lobby and cantilever from photographs. Backstage openings and roof services estimated.',refs:[
  ['Corner entrance · Warren LeMay','https://commons.wikimedia.org/wiki/File:Norton_Center_For_The_Arts,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972700609.jpg'],
@@ -364,7 +302,7 @@ sutcliffe:{"coverage":"Geotagged north elevation, architectural project descript
         "https://www.openstreetmap.org/way/843198953"
       ]
     ],
-    "coverage": "Front oblique confirmed; remaining elevations inferred",
+    "coverage": "East portico and dormers from the college photograph and aerial. Remaining openings inferred.",
     "floors": 2,
     "wall": 7.25,
     "spacing": {
@@ -472,61 +410,6 @@ sutcliffe:{"coverage":"Geotagged north elevation, architectural project descript
     "roof": 6121579
   }
 };
-function buildSurveyShell(n){
- const spec=elevationSpecs[n.profile.key],b=batch(),p=n.p,v=.125,h=n.height,random=rng(n.id),cream=spec.trim,stone=0xc6bdab,glass=0x344b55;
- const quant=x=>Math.round(x/v)*v, brick=()=>spec.brick[Math.floor(random()*spec.brick.length)],front=n.photoEdge;
- const edges=[];
- for(let i=1;i<p.length;i++){const a=p[i-1],c=p[i],dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz);if(len<.125)continue;const ux=dx/len,uz=dz/len;let nx=-uz,nz=ux;if(inside(p,(a[0]+c[0])/2+nx*.25,(a[1]+c[1])/2+nz*.25)){nx=-nx;nz=-nz;}const dot=nx*(front?.nx??0)+nz*(front?.nz??1),cross=nx*(front?.nz??1)-nz*(front?.nx??0);const role=dot>.6?'front':dot<-.6?'rear':cross>0?'right':'left';edges.push({i,a,len,ux,uz,nx,nz,role});}
- const main=edges.find(e=>e.i===front?.i)||edges.reduce((a,c)=>a.len>c.len?a:c);
- const rear=edges.filter(e=>e.role==='rear').sort((a,c)=>c.len-a.len)[0];
- const key=n.profile.key,fh=h/spec.floors;
- for(const e of edges){const {a,len:L,ux,uz,nx,nz,role}=e,angle=-Math.atan2(uz,ux),mid=L/2,isMain=e===main,isRear=e===rear;
-  const box=(u,y,w,hh,d,col,out=0)=>b.box(a[0]+ux*u+nx*out,y,a[1]+uz*u+nz*out,w,hh,d,col,angle);
-  const portico=isMain&&key!=='breck'&&L>6, porchW=Math.min(key==='young'?12:9.25,L*(key==='young'?.65:.36)), tower=isMain&&key==='breck'&&L>7,towerW=Math.min(5.75,L*.24), towerU=L*.54;
-  const count=Math.max(1,Math.round(L/spec.spacing[role])),spacing=L/count,open=[];
-  function opening(u,bottom,w,hh,kind='sash'){u=quant(u);bottom=quant(bottom);w=Math.max(v,quant(w));hh=Math.max(v,quant(hh));if(u-w/2<.2||u+w/2>L-.2||bottom+hh>h-.12)return;open.push({u,bottom,w,hh,kind});}
-  for(let k=0;k<count;k++){const u=(k+.5)*spacing;for(let f=0;f<spec.floors;f++){if(tower&&Math.abs(u-towerU)<towerW*.55)continue;if(portico&&Math.abs(u-mid)<porchW*.30)continue;if(isRear&&f===0&&Math.abs(u-mid)<1.35)continue;opening(u,.65+f*fh,Math.min(key==='young'?1.25:1.0,spacing*.55),Math.min(key==='breck'?1.85:1.75,fh*.56));}}
-  if(portico){if(key==='young'){opening(mid,.20,Math.min(3.2,porchW*.40),2.55,'entry');opening(mid,fh+.35,Math.min(3.4,porchW*.44),2.1,'wide');for(const side of [-1,1])for(let f=0;f<2;f++)opening(mid+side*porchW*.31,.65+f*fh,1.0,1.8);}
-    else{opening(mid,.25,1.75,2.65,'entry');for(const side of [-1,1])for(let f=0;f<2;f++)opening(mid+side*porchW*.30,.72+f*fh,1.0,1.75);opening(mid,fh+.7,1.0,1.75);}}
-  if(isRear&&L>5)opening(mid,.20,1.65,2.6,'entry');
-  // A full-thickness masonry shell is built in half-brick offsets, with real apertures.
-  for(let j=0;j<Math.ceil(h/v);j++){const bottom=j*v,hh=Math.min(v,h-bottom),cy=bottom+hh/2;for(let start=j%2?-v:0;start<L;start+=2*v){const l=Math.max(0,start),r=Math.min(L,start+2*v);if(r-l<.035)continue;let segments=[[l,r]];for(const o of open){if(cy<=o.bottom||cy>=o.bottom+o.hh)continue;const lo=o.u-o.w/2,hi=o.u+o.w/2;segments=segments.flatMap(([aa,bb])=>bb<=lo||aa>=hi?[[aa,bb]]:[[aa,Math.min(bb,lo)],[Math.max(aa,hi),bb]].filter(([c,d])=>d-c>.025));}for(const [aa,bb] of segments)box((aa+bb)/2,cy,Math.max(.015,bb-aa-.008),hh-.006,.375,brick(),-.1875);}}
-  box(mid,.18,L,.36,.42,key==='breck'?0xa9a69a:stone,-.14);box(mid,h-.13,L+.14,.25,.48,cream,-.04);box(mid,h+.06,L+.32,.125,.60,cream,-.04);
-  if(key==='young')box(mid,fh+.12,L,.125,.30,stone,.02);
-  for(const o of open){const cy=o.bottom+o.hh/2,entry=o.kind==='entry',wide=o.kind==='wide';
-   box(o.u,cy,o.w,o.hh,.07,entry?(key==='young'?glass:0x82786a):glass,-.25);
-   for(const sign of [-1,1])box(o.u+sign*(o.w/2+.045),cy,.09,o.hh+.12,.22,cream,-.10);
-   for(const y of [o.bottom,o.bottom+o.hh])box(o.u,y,o.w+.16,.095,.23,cream,-.10);
-   box(o.u,o.bottom-.07,o.w+.26,.125,.44,stone,.025);
-   box(o.u,cy,.045,o.hh,.09,cream,-.14);
-   if(entry){box(o.u,o.bottom+o.hh*.77,o.w,.065,.09,cream,-.14);for(const sign of [-1,1])box(o.u+sign*.14,o.bottom+1.0,.055,.12,.08,0xbca169,-.13);}
-   else{for(let j=1;j<6;j++)box(o.u,o.bottom+j*o.hh/6,o.w,.035,.09,cream,-.14);for(const sign of [-1,1])box(o.u+sign*o.w/4,cy,.035,o.hh,.09,cream,-.14);if(wide)box(o.u,cy,.10,o.hh,.10,cream,-.13);}
-   if(key==='breck')box(o.u,o.bottom+o.hh+.075,o.w+.34,.17,.44,stone,.03);
-  }
-  function column(u,out,top,r){for(let j=0;j<Math.ceil((top-.5)/v);j++){const radius=r*(1-.10*j/Math.ceil(top/v));for(let dz=-Math.floor(radius/v);dz<=Math.floor(radius/v);dz++){const width=2*Math.sqrt(Math.max(0,radius*radius-(dz*v)**2));if(width<v*.22)continue;box(u,.35+(j+.5)*v,Math.max(v,quant(width)),v,v,cream,out+dz*v);}}box(u,.22,r*2.7,.28,r*2.7,stone,out);box(u,top-.02,r*2.55,.24,r*2.55,cream,out);}
-  function pediment(u,w,y,out,depth,rise,oculus=false){for(let j=0;j<Math.ceil(rise/v);j++){const yy=(j+.5)*v,ww=w*(1-j*v/rise);box(u,y+yy,ww,v,depth,spec.roof,out);box(u,y+yy,ww,v,.17,cream,out+depth/2);if(oculus){const dy=yy-rise*.42,r=.45;if(Math.abs(dy)<r){const span=2*Math.sqrt(r*r-dy*dy);box(u,y+yy,span+.16,v,.10,stone,out+depth/2+.11);box(u,y+yy,span,v,.07,glass,out+depth/2+.19);}}}}
-  if(portico){const young=key==='young',ph=h-.65,depth=young?4.2:3.4,cols=young?2:4;
-   for(let k=0;k<cols;k++)column(mid-porchW*(young?.24:.43)+k*porchW*(young?.48:.86)/(cols-1),depth*.82,ph-.2,young?.43:.36);
-   if(young)for(const sign of [-1,1]){const u=mid+sign*porchW*.46;for(let j=0;j<Math.ceil(ph/v);j++)for(let k=0;k<Math.ceil(1.05/(2*v));k++)box(u-.5+(k+.5)*1.0/4,(j+.5)*v,.24,v-.008,depth*.87,brick(),depth*.39);box(u,.20,1.18,.40,depth*.90,stone,depth*.39);}
-   box(mid,ph+.18,porchW+.50,.65,depth+.50,cream,depth*.40);box(mid,ph+.57,porchW+.85,.18,depth+.80,stone,depth*.40);pediment(mid,porchW+.85,ph+.68,depth*.40,depth+.80,young?2.5:1.75,young);
-   for(let j=0;j<(young?6:4);j++)box(mid,.07+j*v,porchW+(young?2.5:1.2),.15,depth+.65-j*.46,stone,depth*.60-j*.16);
-  }
-  if(tower){const th=h+2.1,out=1.2;for(let j=0;j<Math.ceil(th/v);j++){for(let k=0;k<Math.ceil(towerW/(2*v));k++){const u=towerU-towerW/2+(k+.5)*towerW/Math.ceil(towerW/(2*v));const y=(j+.5)*v;const clear=Math.abs(u-towerU)<.7&&((y>.4&&y<2.85)||(y>fh+.65&&y<fh+2.4)||(y>2*fh+.65&&y<2*fh+2.4));if(!clear)box(u,y,towerW/Math.ceil(towerW/(2*v))-.009,v-.008,.36,brick(),out+1.0);}for(const sign of [-1,1])box(towerU+sign*towerW/2,(j+.5)*v,.32,v-.008,2.35,brick(),out);}
-   for(const y of [1.63,fh+1.52,fh*2+1.52]){box(towerU,y,1.55,2.0,.18,cream,out+.96);box(towerU,y,1.33,1.78,.08,glass,out+1.08);box(towerU,y,.055,1.78,.07,cream,out+1.14);for(let k=1;k<6;k++)box(towerU,y-.89+k*1.78/6,1.33,.035,.07,cream,out+1.14);}
-   const oy=h+.85;for(let j=-4;j<=4;j++){const dy=j*v,w=2*Math.sqrt(Math.max(0,.55**2-dy**2));box(towerU,oy+dy,w+.18,v,.20,cream,out+1.18);box(towerU,oy+dy,w,v,.09,glass,out+1.31);}
-   box(towerU,th+.12,towerW+.5,.32,2.8,cream,out);const bw=towerW*.64;box(towerU,th+1.18,bw,2.12,bw,cream,out);for(let k=0;k<5;k++)box(towerU+(k-2)*bw*.16,th+1.2,.09,1.42,.12,0x566065,out+bw/2+.06);box(towerU,th+2.32,bw+.46,.22,bw+.46,cream,out);for(let j=0;j<16;j++){const w=(bw+.45)*(1-j/16);box(towerU,th+2.48+j*v,w,v,w,spec.roof,out);}
-   const gu=L*.15,gw=Math.min(7.5,L*.28);pediment(gu,gw,h-.1,0,2.5,2.0,true);
-  }
-  if(key!=='young'&&(role==='front'||role==='rear')&&L>9){const dc=Math.max(1,Math.round(L/5.8));for(let k=0;k<dc;k++){const u=(k+.5)*L/dc;if(portico&&Math.abs(u-mid)<porchW*.55||tower&&Math.abs(u-towerU)<towerW*.7)continue;const yy=h+1.05,dw=1.15;box(u,yy,dw,1.55,1.7,cream,-1.04);box(u,yy,.75,1.10,.10,glass,-.14);box(u,yy,.04,1.10,.09,cream,-.08);box(u,yy,.75,.04,.09,cream,-.08);for(let j=0;j<6;j++){const w=key==='breck'?2*Math.sqrt(Math.max(.02,.72**2-(j*v*.9)**2)):dw+.25-j*.19;box(u,yy+.77+j*v,w,v,1.86,spec.roof,-1.04);box(u,yy+.77+j*v,w,v,.15,cream,-.12);}}}
-  if(key==='young'&&role==='front'&&!isMain&&L>12)pediment(mid,Math.min(9,L*.5),h-.03,0,2.8,1.7,true);
-  if(isRear&&L>5&&key==='bingham')box(mid,.05,Math.min(L*.78,13),.15,4.3,stone,2.0);
- }
- // Roof is fitted to the footprint, with quantized slopes and an actual exterior skin.
- const step=.25;if(!measuredRoof(b,n))rows(p,step,(l,r,z)=>{let start=l,last=-1;for(let x=l;x<=r+.001;x+=step){const y=Math.min(spec.roofRise,Math.floor(dist(p,x,z)*spec.roofPitch/v)*v);if(last<0){start=x;last=y;}if(y!==last){b.box((start+x-step)/2,h+last+.09,z,x-start,.30,step,spec.roof);start=x;last=y;}}b.box((start+r)/2,h+last+.09,z,r-start+step,.30,step,spec.roof);});
- return b.finish(new THREE.Group(),true);
-}
-
-
 // A measured first-return roof is a height-field proxy, not a facade survey.
 // Render its quantized raster as contiguous voxel strips. Keep curated geometry
 // intact until the discrepancy with the survey has been explicitly reviewed.
@@ -615,7 +498,7 @@ function compatibleLandmarkRoof(profile,record,baseY,datum){
    const [lo,hi,peak]=({norton:[9,12,14],roush:[4,7,10.4],sutcliffe:[8,12,15.7]})[profile.key];
    return record.interiorCoverage>=.8&&e>=lo&&e<=hi&&Math.abs(p-peak)<1.25;
  }
- if(expandedKeys.has(profile.key)){const e=record.eaveElevationM-datum-baseY,r=record.peakElevationM-record.eaveElevationM;return record.interiorCoverage>=.80&&e>=4.5&&e<=20&&r>=0&&r<=9;}
+ if(expandedKeys.has(profile.key)||['pearl','northside'].includes(profile.key)){const e=record.eaveElevationM-datum-baseY,r=record.peakElevationM-record.eaveElevationM;return record.interiorCoverage>=.80&&e>=4.5&&e<=20&&r>=0&&r<=9;}
  if(!m){const eave=record.eaveElevationM-datum-baseY,rise=record.peakElevationM-record.eaveElevationM;return ['young','breck','carnegie','crounse','olin','norton','roush'].includes(profile.key)&&record.interiorCoverage>=.85&&Math.abs(eave-profile.height)<=2.0&&rise>=0&&rise<=8;}
  const accepted={bingham:['hip'],young:['hip','flat','gable-long','gable-short'],breck:['hip','gable-long','gable-short'],carnegie:['hip'],norton:['flat'],crounse:['hip'],olin:['flat','hip','gable-long'],roush:['flat','hip']};
  const eave=m.eaveElevationM-datum-baseY,rise=m.ridgeElevationM-m.eaveElevationM;
@@ -629,106 +512,10 @@ function buildAcademicHall(n){
  return b.finish(new THREE.Group(),true);
 }
 
-const expandedKeys=new Set(['pearl','northside',...residences.map(r=>r.key)]);
-// Reconstruct the individual building families from a mapped perimeter.
-// Front features follow photographs; window distribution on unobserved sides
-// remains a declared inference, not an architectural survey.
-function buildExpandedLandmark(n){
- if(n.profile.doors)return buildResidence(n);
- const key=n.profile.key,b=batch(),p=n.p,h=n.height,random=rng(n.id),v=.125;
- const trim=0xe9e7de,limestone=0xd5cabb,glass=0x435d65,dark=0x34474c;
- const colors=key==='northside'?[0xb16b52,0xa95e46,0xb97659,0xa7644f]:key==='sutcliffe'?[0x93634d,0x9c6a52,0xa47458,0x8d5d48]:[0xa86550,0xb47760,0xa1644e,0xad7056,0xb16d53];
- const floors=n.profile.floors||3,fh=h/floors;
- const front=n.photoEdge||photoFront(p,n.profile);
- const edges=[];
- for(let i=1;i<p.length;i++){const a=p[i-1],c=p[i],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.25)continue;const ux=dx/L,uz=dz/L;let nx=-uz,nz=ux;if(inside(p,(a[0]+c[0])/2+nx*.25,(a[1]+c[1])/2+nz*.25)){nx=-nx;nz=-nz;}edges.push({i,a,c,L,ux,uz,nx,nz});}
- // In an H-shaped footprint, the entrance is usually the recessed central edge,
- // not the longest side of a projecting wing.
- const face=edges.filter(e=>front&&e.nx*front.nx+e.nz*front.nz>.75);
- const candidates=face.length?face:edges,fr=frame(p);
- const main=[...candidates].sort((a,b)=>{const score=e=>Math.hypot((e.a[0]+e.c[0])/2-fr.x,(e.a[1]+e.c[1])/2-fr.z)+ (e.L<3?100:0)-(key==='sutcliffe'?e.L*.18:0);return score(a)-score(b);})[0];
- const audit={entrance:false,tower:false,oculus:false,porchColumns:0,gables:0,windowOpenings:0,brickVoxels:0,roofSource:n.evidence?'LiDAR-derived roof':'inferred roof'};
- for(const e of edges){
-  const {a,L,ux,uz,nx,nz}=e,ang=-Math.atan2(uz,ux),mid=L/2,isMain=e===main;
-  const box=(u,y,w,hh,d,c,out=0)=>b.box(a[0]+ux*u+nx*out,y,a[1]+uz*u+nz*out,w,hh,d,c,ang);
-  const open=[];
-  function aperture(u,y,w,hh,kind='window'){const l=Math.max(.12,u-w/2),r=Math.min(L-.12,u+w/2);if(r-l>.20&&y>=0&&y+hh<h-.14){open.push({u:(l+r)/2,y,w:r-l,hh,kind});audit.windowOpenings++;}}
-  const tall=key==='sutcliffe',tower=key==='northside'||key==='pearl';
-  const entryW=isMain?Math.min(key==='sutcliffe'?8.3:key==='pearl'?5.2:4.2,L*.8):0;
-  const bayCount=Math.max(1,Math.round(L/(tall?4.25:key==='pearl'?3.15:2.7))),spacing=L/bayCount;
-  for(let k=0;k<bayCount;k++){
-   const u=(k+.5)*spacing;
-   if(isMain&&Math.abs(u-mid)<entryW*.53)continue;
-   if(tall){
-    aperture(u,.53,Math.min(spacing*.62,2.6),Math.min(2*fh-1,5.4),'tall');
-    aperture(u,h*.75,Math.min(spacing*.47,1.65),h*.16);
-   }else for(let f=0;f<floors;f++){
-    const w=Math.min(spacing*(key==='pearl'?.63:.47),key==='pearl'?2.35:1.5);
-    aperture(u,f*fh+fh*.18,w,fh*.56,key==='pearl'&&k%3===1?'wide':'window');
-   }
-  }
-  if(isMain){
-   audit.entrance=true;
-   if(key==='sutcliffe'){aperture(mid,.12,entryW*.74,Math.min(2.7,fh*.8),'door');aperture(mid,fh*.92,entryW*.72,fh*.73,'tall');}
-   else{aperture(mid,.12,Math.min(2.4,entryW*.58),Math.min(2.6,fh*.82),'door');if(tower)aperture(mid,fh*1.06,entryW*.53,fh*1.50,'tower');else aperture(mid,fh*1.23,1.25,fh*.55);}
-  }
-  // Quarter-metre running bond with genuine window apertures.
-  for(let j=0;j<Math.ceil(h/v);j++){const yy=j*v,hh=Math.min(v,h-yy),cy=yy+hh/2;if(hh<=.006)continue;for(let k=j%2?-v:0;k<L;k+=2*v){const l=Math.max(0,k),r=Math.min(L,k+2*v);if(r-l<.025)continue;let parts=[[l,r]];for(const o of open){if(cy<=o.y||cy>=o.y+o.hh)continue;const lo=o.u-o.w/2,hi=o.u+o.w/2;parts=parts.flatMap(([a,b])=>b<=lo||a>=hi?[[a,b]]:[[a,Math.min(b,lo)],[Math.max(a,hi),b]].filter(([x,z])=>z-x>.016));}for(const [a,b] of parts){box((a+b)/2,cy,b-a-.008,hh-.006,.375,cy<.38?limestone:colors[Math.floor(random()*colors.length)],-.185);audit.brickVoxels++;}}}
-  box(mid,.23,L,.42,.43,limestone,-.10);
-  for(const [y,hh,d] of [[h-.25,.31,.42],[h-.04,.12,.60],[h+.10,.12,.76]])box(mid,y,L+.12,hh,d,trim,.03);
-  if(key==='northside'||key==='sutcliffe'||key==='pearl'){
-   const band=key==='northside'?h*.69:key==='sutcliffe'?h*.67:fh;
-   box(mid,band,L,.18,.44,limestone,.01);
-  }
-  if(tall){for(let k=0;k<=bayCount;k++){const u=Math.min(L-.07,Math.max(.07,k*spacing));box(u,h*.47,.12,h*.90,.17,limestone,.045);}}
-  for(const o of open){
-   const cy=o.y+o.hh/2,w=o.w,hh=o.hh,door=o.kind==='door',wide=['wide','tower','tall'].includes(o.kind);
-   box(o.u,cy,w,hh,.085,door?0x45565a:glass,-.26);
-   for(const sign of [-1,1])box(o.u+sign*(w/2+.05),cy,.10,hh+.18,.27,trim,-.10);
-   for(const y of [o.y,o.y+hh])box(o.u,y,w+.20,.11,.28,trim,-.10);
-   box(o.u,o.y-.07,w+.26,.125,.39,limestone,.035);
-   const cols=door?2:wide?Math.max(2,Math.round(w/.60)):2;
-   for(let k=1;k<cols;k++)box(o.u-w/2+k*w/cols,cy,.045,hh,.09,trim,-.14);
-   const r=wide?Math.max(3,Math.round(hh/.75)):3;
-   for(let j=1;j<r;j++)box(o.u,o.y+j*hh/r,w,.045,.09,trim,-.14);
-   if(door)for(const sign of [-1,1])box(o.u+sign*.14,o.y+Math.min(1.05,hh*.5),.055,.20,.08,0xb09c79,-.09);
-  }
-  function roundWindow(u,y,r,out){for(let j=-Math.ceil(r/v);j<=Math.ceil(r/v);j++){const dy=j*v,ww=2*Math.sqrt(Math.max(0,r*r-dy*dy));if(ww<.02)continue;box(u,y+dy,ww+.20,v,.18,limestone,out);box(u,y+dy,ww,v,.09,glass,out+.11);}box(u,y,.045,r*2,.08,trim,out+.16);box(u,y,r*2,.045,.08,trim,out+.16);audit.oculus=true;}
-  function column(u,out,y0,y1,r=.23){const q=.0625,levels=Math.ceil((y1-y0)/q);for(let j=0;j<levels;j++){const rr=r*(1-.09*j/levels);for(let k=-Math.floor(rr/q);k<=Math.floor(rr/q);k++){const ww=2*Math.sqrt(Math.max(0,rr*rr-(k*q)**2));if(ww>.02)box(u,y0+(j+.5)*(y1-y0)/levels,ww,(y1-y0)/levels,q,trim,out+k*q);}}box(u,y0+.06,r*2.7,.14,r*2.7,limestone,out);box(u,y1-.06,r*2.8,.14,r*2.8,trim,out);audit.porchColumns++;}
-  function gable(u,w,y,rise,out,depth){for(let j=0;j<Math.ceil(rise/v);j++){const ww=w*(1-j*v/rise);if(ww<=0)continue;box(u,y+(j+.5)*v,ww,v,depth,n.profile.roofColor,out);box(u,y+(j+.5)*v,ww,v,.14,trim,out+depth/2);if(ww>.35)box(u,y+(j+.5)*v,ww-.22,v,.12,limestone,out+depth/2+.09);}audit.gables++;}
-  if(key==='sutcliffe'){
-   for(let u=.35;u<L;u+=.85)box(u,h-.05,.15,.22,.62,trim,.33);
-   if(isMain){const w=entryW,py=fh*.92;box(mid,h*.36,w,h*.68,.28,limestone,.17);
-    // Re-expose glazed entrance and upper transom over the limestone cladding.
-    box(mid,1.38,w*.77,2.52,.14,glass,.35);for(let k=-2;k<=2;k++)box(mid+k*w*.135,1.38,.075,2.52,.13,trim,.44);
-    box(mid,fh*1.28,w*.73,fh*.70,.14,glass,.35);for(let k=1;k<5;k++)box(mid-w*.365+k*w*.146,fh*1.28,.07,fh*.70,.10,trim,.44);
-    box(mid,py,w+.50,.22,2.35,0x383e40,1.02);box(mid,py-.16,w+.30,.10,2.15,dark,.99);
-    roundWindow(mid,h*.84,.63,.33);
-   }
-  }
-  if(isMain&&(key==='pearl'||key==='northside')){
-   const w=entryW,depth=1.0;
-   // A recessed/tower entry with glazed upper lantern and roof measured
-   // independently; a small architectural cap remains photo-inspired.
-   const top=h+(key==='pearl'?1.55:1.15);
-   for(let j=Math.floor(h/v);j<Math.ceil(top/v);j++){const yy=(j+.5)*v;for(const sign of [-1,1])box(mid+sign*w*.43,yy,.42,v-.008,depth+.35,colors[j%colors.length],depth*.42);}
-   const lanternH=key==='pearl'?1.4:1.0;box(mid,top-lanternH/2,w*.80,lanternH,.10,glass,depth);
-   for(let k=0;k<=6;k++)box(mid-w*.40+k*w*.80/6,top-lanternH/2,.07,lanternH,.13,trim,depth+.07);
-   box(mid,top+.06,w+.30,.18,depth+1.1,trim,depth*.35);
-   for(let j=0;j<10;j++){const t=j/10;box(mid,top+.19+j*v,(w+.50)*(1-.78*t),v,(depth+1.5)*(1-.80*t),n.profile.roofColor,depth*.36);}
-   if(key==='pearl')roundWindow(mid,h*.66,.60,.38);
-   else{const r=Math.min(.95,w*.23),yy=fh*.76;for(let j=0;j<=Math.floor(r/v);j++){const ww=2*Math.sqrt(Math.max(0,r*r-(j*v)**2));if(ww>.03){box(mid,yy+j*v,ww+.18,v,.18,limestone,.24);box(mid,yy+j*v,ww,v,.09,glass,.36);}}}
-   audit.tower=true;
-   if(key==='pearl'){for(const side of [-1,1]){const u=mid+side*w*.40;column(u,1.45,.12,fh*.84,.21);}box(mid,fh*.88,w+.65,.30,1.85,trim,.85);}
-  }
-  if((key==='pearl'||key==='northside')&&front&&e.nx*front.nx+e.nz*front.nz>.7&&L>7&&!isMain){gable(mid,Math.min(L*.78,8.5),h+.12,Math.min(2.1,L*.20),-.45,1.5);}
-  if(isMain){const w=Math.min(L*.85,entryW+1.6),out=key==='pearl'?1.5:.9;const [gx,gz]=[a[0]+ux*mid+nx*(out+1.3),a[1]+uz*mid+nz*(out+1.3)];const grade=n.groundHeight?n.groundHeight(gx,gz)-(n.baseY||0):0;const rise=Math.max(.18,.12-grade);const steps=Math.max(1,Math.min(9,Math.ceil(rise/.17)));for(let j=0;j<steps;j++){const y=grade+(j+1)*rise/steps,d=(steps-j)*.30;box(mid,(grade+y)/2,w,Math.max(.10,y-grade),d,limestone,out+d/2);}}
- }
- if(!measuredRoof(b,n)){rows(p,.5,(l,r,z)=>{let last=-1,start=l;for(let x=l;x<=r+.001;x+=.5){const y=Math.min(3.5,Math.floor(dist(p,x,z)*.43/v)*v);if(last<0){last=y;start=x;}if(y!==last){b.box((start+x-.5)/2,h+last+.10,z,x-start,.38,.5,n.profile.roofColor);start=x;last=y;}}b.box((start+r)/2,h+last+.10,z,r-start+.5,.38,.5,n.profile.roofColor);});}
- n.expandedAudit=audit;return b.finish(new THREE.Group(),true);
-}
-
-function makeDetail(n){if(expandedKeys.has(n.profile?.key))return buildExpandedLandmark(n);if(n.photoEdge?.end&&n.profile)return buildAcademicHall(n);if(n.profile?.key==='bingham')return buildSurveyShell(n);
+const expandedKeys=new Set(residences.map(r=>r.key));
+function makeDetail(n){
+ if(expandedKeys.has(n.profile?.key))return buildResidence(n);
+ if(n.photoEdge?.end&&n.profile)return buildAcademicHall(n);
  if(n.profile)throw Error('Missing landmark builder '+n.profile.key);
  const b=batch(),p=n.p,h=n.height;
  const step=.5; // Detailed building walls are perimeter masonry, not filled footprints.
@@ -1063,8 +850,8 @@ const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.posi
  }
  if(n.academicAudit){
    const front=n.photoEdge,library=n.profile.key==='crounse';
-   const {x,z,nx,nz}=front;
-   const focus={norton:[48,5.3,.41],roush:[61,4.3,.13],sutcliffe:[43,5.8,-.28],carnegie:[31,4.4,-.3],young:[29,5.1,-.46]}[n.profile.key];
+   const {nx,nz}=front,[x,z]=n.academicAudit.entryOffset!==undefined?n.academicAudit.entrance:[front.x,front.z];
+   const focus={pearl:[48,5.5,.29],northside:[59,6.0,.12],bingham:[34,4.0,.28],norton:[48,5.3,.41],roush:[61,4.3,.13],sutcliffe:[43,5.8,-.28],carnegie:[31,4.4,-.3],young:[29,5.1,-.46]}[n.profile.key];
    const range=focus?focus[0]:Math.max(library?43:37,(library?60:48)/camera.aspect);
    const tilt=focus?.[2]??.24;
    controls.target.set(x,n.baseY+(focus?.[1]??(library?6.7:4.2)),z);

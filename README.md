@@ -8,6 +8,14 @@ Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The cam
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
 
+## Pearl, Northside and Bingham · 3.5
+
+| Workshop | Walk | What to compare |
+| --- | --- | --- |
+| [Pearl Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198944&view=orbit) | [South court](https://hambonesoftware.github.io/CentreCraft/?building=843198944&view=walk) | A lantern, circular window and arched entry rise between two porches. The west stair follows the sloping lawn. |
+| [Northside Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=862174542&view=front) | [South lawn](https://hambonesoftware.github.io/CentreCraft/?building=862174542&view=walk) | A glazed stair tower separates the gabled wings. The tower height and rear openings are estimates. |
+| [Bingham Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198953&view=front) | [East portico](https://hambonesoftware.github.io/CentreCraft/?building=843198953&view=walk) | Four columns align with the offset path. Check the dormers at both ends of the hip in orbit. |
+
 ## Norton, Roush and Sutcliffe · 3.4
 
 | Workshop | Walk | What to compare |

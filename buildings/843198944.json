@@ -1,0 +1,46 @@
+{
+  "id": "843198944",
+  "references": [
+    [
+      "South front - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972395901.jpg"
+    ],
+    [
+      "Tower and porches - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972395731.jpg"
+    ],
+    [
+      "West entry steps - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Pearl_Hall,_Centre_College,_West_Main_Street,_Danville,_KY_-_51972960335.jpg"
+    ],
+    [
+      "East wing - Centre College",
+      "https://www.centre.edu/sites/default/files/styles/1300x860/public/2022-09/650x430_pearlhall.jpg?h=0c7b2b09&itok=zBHeB81N"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198944.jpg"
+    ]
+  ],
+  "observed": "The south entrance has a round window, an arched doorway and a glazed lantern above the name plaque. Low colonnades connect the tower to two gabled wings with tall groups of windows.",
+  "assumptions": "The tower extends above the main roof survey. Its height, rear openings, column spacing, path connections and number of steps are estimates. The west steps follow the terrain model.",
+  "expect": {
+    "width": 59.75,
+    "depth": 63.09,
+    "columns": 6,
+    "doors": 4,
+    "dormers": 14,
+    "towers": 1,
+    "arches": 1
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the two window rows, the four dormers above the porches and the lantern. The camera looks straight into the court. The model simplifies the window groups at each end."
+    },
+    "roof": {
+      "reference": 4,
+      "note": "The wings have different lengths and the rear court is open. The roof intersections and small dormers along the inner court are simplified."
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "862174542",
+  "references": [
+    [
+      "South lawn - Centre College",
+      "https://www.centre.edu/sites/default/files/styles/1300x860/public/2022-09/650x430_northside.jpg?h=a193d759&itok=i7KSjth7"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/862174542.jpg"
+    ]
+  ],
+  "observed": "An arched entrance sits below two stacked stair windows. Twin gables with diamond details flank the tower. Light cladding breaks up the brick on the upper floor.",
+  "assumptions": "The tower cap height is estimated above the main roof survey. Rear window spacing, the ends of the wings and the side entrance are inferred.",
+  "expect": {
+    "width": 83.33,
+    "depth": 27.12,
+    "doors": 2,
+    "gables": 4,
+    "towers": 1,
+    "arches": 1
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the central stair windows, pale upper panels and three-part windows beneath each gable. The far west end is simplified."
+    },
+    "roof": {
+      "reference": 1,
+      "note": "The two long hips step past each other at the rear notch. The end slopes and roof junction over the stair are approximate."
+    }
+  }
+}

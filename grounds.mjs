@@ -361,6 +361,17 @@ function gardens({place,ground,stop}){
    box(0,5.55,0,.57,.13,.57,sash);
    box(0,5.68,0,.28,.18,.28,sash);
  }
+ // Pearl's end doors connect to the existing fork through the lawn.
+ const pearl=place(245.48,-163.50,-.0707).pos;
+ const north=place(194.13,-348.84,-.0986).pos;
+ const bing=place(-146.26,-75.01,1.51685).pos;
+ for(const s of [-1,1]){
+   for(const u of [3.09,4.2,7.13,8.26,11.6])bush(...pearl(s*u,3.67));
+   for(const u of [5.14,6.18,12.85,13.94])bush(...north(s*u,s===1?.37:3.65));
+   for(const u of [3.33,4.54,6.43,7.56])bush(...bing(s*u,4.17));
+ }
+ ground.ribbon([pearl(-30.09,17.72),pearl(-30.09,19.71)],1.72,.106,path);
+ ground.ribbon([pearl(24.99,10.02),pearl(24.99,14.56),pearl(8.82,14.56)],1.72,.106,path);
  // The three approach courts follow their respective facade axes.
  const roush=place(128.26,-70.865,-1.65017).pos;
  const fan=Array.from({length:51},(_,i)=>{

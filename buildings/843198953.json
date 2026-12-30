@@ -1,0 +1,32 @@
+{
+  "id": "843198953",
+  "references": [
+    [
+      "East portico - Centre College",
+      "https://www.centre.edu/sites/default/files/styles/1300x860/public/2026-05/rh-bingham_exterior_1200x800.jpg?h=10d202d3&itok=TR1kDG8s"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198953.jpg"
+    ]
+  ],
+  "observed": "Four columns support the east pediment. The two main levels have tall divided windows below a dark roof with white gabled dormers. The path meets the wall left of its midpoint.",
+  "assumptions": "The porch depth and window spacing are estimates. Trees obscure some bays and the end and rear openings lack matching photographs.",
+  "expect": {
+    "width": 42.47,
+    "depth": 15.62,
+    "columns": 4,
+    "doors": 3,
+    "dormers": 14
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the four columns and the groups of dormers on either side. The model shows the entrance head-on while the photograph looks past the trees at an angle."
+    },
+    "roof": {
+      "reference": 1,
+      "note": "The east porch interrupts the long hip. The model faces the entrance down the screen, a quarter turn from the aerial. Dormer widths and the smaller rooftop features remain approximate."
+    }
+  }
+}

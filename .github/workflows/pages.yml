@@ -20,7 +20,7 @@ jobs:
         run: |
           test -s index.html
           mkdir -p _site
-          cp index.html campus.js academic.mjs centers.mjs old-centre.mjs grounds.mjs sports.mjs facade.mjs workshop.html workshop.mjs survey.html evidence.html _site/
+          cp index.html campus.js academic.mjs centers.mjs halls.mjs old-centre.mjs grounds.mjs sports.mjs facade.mjs workshop.html workshop.mjs survey.html evidence.html _site/
           touch _site/.nojekyll
       - name: Validate JavaScript modules
         run: |
@@ -28,6 +28,7 @@ jobs:
           node --check /tmp/campus.mjs
           node --check academic.mjs
           node --check centers.mjs
+          node --check halls.mjs
           node --check old-centre.mjs
           node --check facade.mjs
           node --check workshop.mjs
