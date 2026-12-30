@@ -1,0 +1,37 @@
+{
+  "id": "338924410",
+  "references": [
+    [
+      "West elevation - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Roush_Campus_Center,_Centre_College,_College_Street,_Danville,_KY_-_51972411206.jpg"
+    ],
+    [
+      "Dining room and colonnade - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Roush_Campus_Center,_Centre_College,_College_Street,_Danville,_KY.jpg"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/338924410.jpg"
+    ]
+  ],
+  "observed": "The west dining room bows outward between two glazed wings. Four pale columns rise to the curved sign. Gabled entries with semicircular fanlights terminate the facade.",
+  "assumptions": "Five straight glass bays approximate the curve. The service walls, roof slopes, skylight depth and plaza paving are inferred.",
+  "expect": {
+    "width": 72.4,
+    "depth": 43.32,
+    "columns": 4,
+    "gables": 2,
+    "doors": 4,
+    "skylights": 1
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the width of the central dining room with the side wings, and the fanlights over both end entrances. The second photograph shows the columns in detail."
+    },
+    "roof": {
+      "reference": 2,
+      "note": "Compare the central projection and the stepped roof over the rear wing. The hip pitches and equipment are estimated."
+    }
+  }
+}

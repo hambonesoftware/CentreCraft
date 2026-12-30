@@ -1,0 +1,32 @@
+{
+  "id": "339750625",
+  "references": [
+    [
+      "North elevation - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Sutcliffe_Hall,_Centre_College,_Walnut_Street,_Danville,_KY.jpg"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/339750625.jpg"
+    ]
+  ],
+  "observed": "The projecting north entrance has a circular window above a pale stone surround, a suspended dark canopy, glazed doors and tall flanking window bays.",
+  "assumptions": "Window spacing behind trees and on the other walls is inferred. The roof equipment and shallow steps at the north path are approximate.",
+  "expect": {
+    "width": 77.59,
+    "depth": 90.06,
+    "doors": 5,
+    "canopies": 1,
+    "vents": 6
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Check the alignment of the oculus, lettering, suspended canopy and doors. The model retains a few low risers where the photograph looks nearly level."
+    },
+    "roof": {
+      "reference": 1,
+      "note": "Compare the outlines and junctions of the gym roofs. Roof pitches, vents and small service features are estimated."
+    }
+  }
+}

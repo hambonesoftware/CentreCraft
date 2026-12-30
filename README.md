@@ -8,6 +8,14 @@ Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The cam
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
 
+## Norton, Roush and Sutcliffe · 3.4
+
+| Workshop | Walk | What to compare |
+| --- | --- | --- |
+| [Norton Center for the Arts](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=338924391&view=orbit) | [Corner lobby](https://hambonesoftware.github.io/CentreCraft/?building=338924391&view=walk) | The glazed corner, round piers and projecting sign band. The backstage walls are inferred. |
+| [Roush Campus Center](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=338924410&view=front) | [West plaza](https://hambonesoftware.github.io/CentreCraft/?building=338924410&view=walk) | Five glass bays approximate the curved dining room. Fanlights mark the two end entrances. |
+| [Sutcliffe Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=339750625&view=front) | [North entry](https://hambonesoftware.github.io/CentreCraft/?building=339750625&view=walk) | The round window and suspended canopy align with the path. A few shallow steps remain at the nearly level entrance. |
+
 ## Old Carnegie, Breckinridge and Young · 3.3
 
 Each entrance now uses the full wall on either side of the mapped path. Open a workshop view to check the evidence, then choose **Walk here** to approach at eye level.

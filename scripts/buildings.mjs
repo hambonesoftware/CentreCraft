@@ -49,7 +49,7 @@ globalThis.meshAudit={BoxGeometry:class{},MeshStandardMaterial:class{},Group:cla
 const source=fs.readFileSync('campus.js','utf8').replace('./facade.mjs',new URL('../facade.mjs',import.meta.url).href)
  .replace('./academic.mjs',new URL('../academic.mjs',import.meta.url).href)
  .replace("import * as THREE from 'three';","const THREE=globalThis.meshAudit;")
- +'\nexport {profiles,elevationSpecs,photoFront,makeDetail,frame,dist,inside,residenceOutline,prepareBuilding,oldCentreFrame,assembleOldCentre,measuredRoof};';
+ +'\nexport {buildingBase,profiles,elevationSpecs,photoFront,makeDetail,frame,dist,inside,residenceOutline,prepareBuilding,oldCentreFrame,assembleOldCentre,measuredRoof};';
 const kit=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const b={box(...values){
  assert(values.every(v=>typeof v==='string'||Number.isFinite(v))&&values.slice(3,6).every(v=>v>0),'Invalid solid '+values);
@@ -119,7 +119,7 @@ function describe(id,f){
  const name=custom?.name||profile?.name||family?.[2]||f.tags.name||
    (replacement?'Amend Field stands':namedGroups[group?.type]||'Building')+' · '+id;
  const p=custom?.p||(group?kit.residenceOutline(f.points):f.points);
- const baseY=ground.foundation(p),rec=evidence.buildings[id];
+ const baseY=kit.buildingBase(ground,p,profile),rec=evidence.buildings[id];
  const roof=rec?.roofGrid&&ground.data?{eave:round(rec.eaveElevationM-ground.data.referenceElevation-baseY),
    peak:round(rec.peakElevationM-ground.data.referenceElevation-baseY),shape:rec.roofModel?.family||'complex'}:null;
  const walls=elevations(p);
@@ -169,7 +169,7 @@ function describe(id,f){
      audit={instances,windows:g.windowOpenings,columns:g.porchColumns??g.eastColumns};
      if(n.academicAudit){
        height=g.peak;
-       audit={instances,windows:g.windowOpenings,columns:g.columns,arches:g.arches,doors:g.doors,gables:g.gables,vents:g.vents,dormers:g.dormers,towers:g.towers};
+       audit={instances,windows:g.windowOpenings,columns:g.columns,arches:g.arches,doors:g.doors,gables:g.gables,vents:g.vents,dormers:g.dormers,towers:g.towers,piers:g.piers,skylights:g.skylights,canopies:g.canopies};
      }
      anchor=n.academicAudit?.entrance||profile.doors?.find(([x,z])=>Math.abs((x-front.x)*front.nx+(z-front.z)*front.nz)<.28);
    }else{
@@ -185,8 +185,8 @@ function describe(id,f){
    assert(instances>0,'No geometry');
  }
  assert([fit.x,fit.z,dimensions.width,dimensions.depth,baseY,height].every(Number.isFinite)&&height>0);
- let walk=walkPosition(front,anchor||[front.x,front.z],({crounse:22,olin:17,young:19,breck:15,carnegie:18})[key]??12);
- if(walk&&edge?.end)walk.pitch=({crounse:.245,young:.25,breck:.252,carnegie:.17})[key]??.2;
+ let walk=walkPosition(front,key==='roush'?[front.x,front.z]:anchor||[front.x,front.z],({norton:22,roush:31,sutcliffe:19,crounse:22,olin:17,young:19,breck:15,carnegie:18})[key]??12);
+ if(walk&&edge?.end)walk.pitch=({norton:.16,roush:.09,sutcliffe:.225,crounse:.245,young:.25,breck:.252,carnegie:.17})[key]??.2;
  if(!walk){
    for(const other of [...walls].sort((a,b)=>b.len-a.len)){
      walk=walkPosition(other,[other.x,other.z]);
@@ -214,7 +214,7 @@ function describe(id,f){
  if(!walk||walk.alternate)warnings.push('Check the obstructed front approach');
  const inferred=extra.assumptions||kit.elevationSpecs[key]?.coverage||
    (custom||replacement?'Facility layout and visible details are estimates.':'Opening sizes, bay spacing and unseen elevations are estimated.');
- const origin=edge?.end?'academic.mjs':custom||replacement?'sports.mjs':old?'old-centre.mjs':group?'grounds.mjs':profile?'campus.js':'facade.mjs';
+ const origin=['roush','norton','sutcliffe'].includes(key)?'centers.mjs':edge?.end?'academic.mjs':custom||replacement?'sports.mjs':old?'old-centre.mjs':group?'grounds.mjs':profile?'campus.js':'facade.mjs';
  return {id,name,key,kind,origin,source:custom||replacement?'Reconstructed venue':'OpenStreetMap',
    comparisons,observed:extra.observed||'',assumptions:inferred,recipe:extra.recipe,references,warnings,
    front:{...front,method},walk,dimensions,baseY:round(baseY),height:round(height),roof,usedRoof,

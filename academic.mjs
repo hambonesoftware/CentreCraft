@@ -1,8 +1,12 @@
+import {buildCenter} from './centers.mjs';
 import {cutWall,glazing} from './facade.mjs';
 
-// A path node divides each front elevation. Read the two adjacent segments as
+// Path nodes divide the front elevations. Read adjacent segments as
 // one face. The western library wing is longer than either portico segment.
 const entrances={
+ norton:{point:[223.6,46.18],width:37.34,normal:[-.8,-.6]},
+ roush:{point:[130.65,-100.83],width:72.40,normal:[-1,0],segments:3},
+ sutcliffe:{point:[115.3,79.8],width:13.71,normal:[0,-1]},
  young:{point:[-33.69,55.05],width:16.08,normal:[0,-1]},
  breck:{point:[-87.6,37.88],width:20.60,normal:[1,0]},
  carnegie:{point:[143.73,60.46],width:29.12,normal:[-1,0]},
@@ -13,20 +17,21 @@ export function academicFront(p,key){
  const rule=Object.hasOwn(entrances,key)&&entrances[key];
  if(!rule)return null;
  const [x,z]=rule.point,i=p.findIndex(([u,v])=>Math.hypot(x-u,z-v)<.45);
- if(i<1||i>=p.length-1)throw Error(key+' entrance junction moved. Review the approach.');
- const a=p[i-1],c=p[i+1],dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz);
+ const end=i-1+(rule.segments??2);
+ if(i<1||end>=p.length)throw Error(key+' entrance junction moved. Review the approach.');
+ const a=p[i-1],c=p[end],dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz);
  const ux=dx/len,uz=dz/len;
  let nx=-uz,nz=ux;
  if(nx*rule.normal[0]+nz*rule.normal[1]<0){nx=-nx;nz=-nz;}
  if(Math.abs(len-rule.width)>.55||Math.abs((x-a[0])*nx+(z-a[1])*nz)>.28)throw Error(key+' front geometry changed');
- return {a,i,end:i+1,ux,uz,nx,nz,len,x:(a[0]+c[0])/2,z:(a[1]+c[1])/2};
+ return {a,i,end,ux,uz,nx,nz,len,x:(a[0]+c[0])/2,z:(a[1]+c[1])/2};
 }
 
 const ivory=0xeee9db,limestone=0xdacbb3,concrete=0xc2ae94,metal=0x4a4440,
  glass=0x445c6c,sky=0x65808e,slate=0x64676b,bronze=0x70512f;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const letters={
- B:[30,17,17,30,17,17,30],M:[17,27,21,21,17,17,17],
+ P:[30,17,17,30,16,16,16],M:[17,27,21,21,17,17,17],
  A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],D:[30,17,17,17,17,17,30],
  E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],G:[15,16,16,23,17,17,14],H:[17,17,17,31,17,17,17],
  I:[31,4,4,4,4,4,31],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],N:[17,25,25,21,19,19,17],
@@ -48,18 +53,18 @@ export function buildAcademic(n,b){
  const colors=olin?[0xb97756,0xad674e,0xa86750,0xa05d46,0xb36b4e]:[0x925239,0x98533c,0xa45c46,0x95513d,0x8c4839];
  let seed=Number(n.id);
  const brick=()=>{audit.brickVoxels++;return colors[((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>11)%colors.length];};
- const box=(u,y,v,w,h,d,c)=>{
+ const box=(u,y,v,w,h,d,c,yaw=0)=>{
    const [px,pz]=world(u,v);
    if(Math.min(w,h,d)<=0)throw Error('Invalid academic solid at '+[u,y,v,w,h,d]);
-   b.box(px,y,pz,w,h,d,c,angle);
+   b.box(px,y,pz,w,h,d,c,angle+yaw);
  };
  const face=(side,at)=>(u,y,out,w,h,d,c)=>{
    if(side==='front'||side==='back')box(u,y,at+(side==='front'?-out:out),w,h,d,c);
    else box(at+(side==='left'?-out:out),y,u,d,h,w,c);
  };
- function inscription(label,y,v,q){
+ function inscription(label,y,v,q,offset=0,color=bronze){
    for(let i=0;i<label.length;i++)letters[label[i]]?.forEach((bits,row)=>{
-     for(let col=0;col<5;col++)if(bits&(16>>col))box((6*i+col+1-3*label.length)*q,y+(3-row)*q,v,q*1.01,q*1.01,.041,bronze);
+     for(let col=0;col<5;col++)if(bits&(16>>col))box(offset+(6*i+col+1-3*label.length)*q,y+(3-row)*q,v,q*1.01,q*1.01,.041,color);
    });
  }
  function door(put,u,y,width,height){
@@ -230,7 +235,9 @@ export function buildAcademic(n,b){
    }
  }
  const datum=n.evidence,peak=datum?datum.peakElevationM-datum.eaveElevationM:0;
- if(['young','carnegie','breck'].includes(n.profile.key)){
+ if(['norton','roush','sutcliffe'].includes(n.profile.key)){
+   buildCenter({n,plan,world,box,grade,face,brick,column,hip,equipment,inscription,stair,audit,roundel});
+ }else if(['young','carnegie','breck'].includes(n.profile.key)){
    const kit={wall,box,face,column,stair,hip,pediment,equipment,inscription,grade,audit,edge,peak,n,colors,X,Z};
    if(n.profile.key==='young')youngHall(kit);
    if(n.profile.key==='carnegie')oldCarnegie(kit);

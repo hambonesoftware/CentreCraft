@@ -1,0 +1,45 @@
+{
+  "id": "338924391",
+  "references": [
+    [
+      "Entrance - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Norton_Center_For_The_Arts,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972700609.jpg"
+    ],
+    [
+      "Lobby return - Wikimedia Commons",
+      "https://commons.wikimedia.org/wiki/File:Norton_Center_for_the_Arts.jpg"
+    ],
+    [
+      "West oblique - Warren LeMay",
+      "https://commons.wikimedia.org/wiki/File:Norton_Center_For_The_Arts,_Centre_College,_Walnut_Street,_Danville,_KY_-_51972977085.jpg"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/338924391.jpg"
+    ]
+  ],
+  "observed": "Photographs show a two-story glazed lobby turning the corner, cylindrical supports, a deep projecting fascia with lettering and a clerestory below the upper roof.",
+  "assumptions": "The backstage openings, vent and skylight sizes, fascia depth and plaza grades are estimates. The corner views cover only part of the adjacent walls.",
+  "expect": {
+    "width": 86.9,
+    "depth": 86.83,
+    "piers": 7,
+    "skylights": 4,
+    "doors": 7,
+    "vents": 7
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the lettered fascia, paired round supports and the height of the upper glass strip. The camera faces the lobby directly."
+    },
+    "right": {
+      "reference": 1,
+      "note": "The photo shows where the glass turns the corner under the projecting roof. Bay spacing farther along this wall is inferred."
+    },
+    "roof": {
+      "reference": 3,
+      "note": "Check the angled roof perimeter and setbacks against the aerial. Equipment heights and the smaller roof details are approximate."
+    }
+  }
+}

@@ -361,6 +361,39 @@ function gardens({place,ground,stop}){
    box(0,5.55,0,.57,.13,.57,sash);
    box(0,5.68,0,.28,.18,.28,sash);
  }
+ // The three approach courts follow their respective facade axes.
+ const roush=place(128.26,-70.865,-1.65017).pos;
+ const fan=Array.from({length:51},(_,i)=>{
+   const a=(i-25)*.036;
+   return roush(18.63*Math.sin(a),18.63*Math.cos(a)-6.32);
+ });
+ ground.surface([...fan,roush(14.5,-.1),roush(-14.5,-.1),fan[0]],.109,0xc5a58c,.85);
+ ground.ribbon(fan,.54,.142,0xdfcfb7);
+ for(let i=-3;i<=3;i++){
+   const a=i*.25;
+   ground.ribbon([roush(10.4*Math.sin(a),10.4*Math.cos(a)-6.32),
+     roush(18.63*Math.sin(a),18.63*Math.cos(a)-6.32)],.39,.147,0xe3d3b9);
+ }
+ for(const side of [-1,1]){
+   const door=side<0?-30.06:30.95;
+   ground.surface([[door-3.86,0],[door+3.86,0],[door+3.86,4.72],[door-3.86,4.72],[door-3.86,0]].map(p=>roush(...p)),.102,path,1);
+   for(let j=0;j<10;j++)bush(...roush(side*(14.79+1.08*j),1.07));
+   for(const u of [11.62,18.83])bench(...roush(side*u,3.99),-1.65);
+ }
+ const sut=place(113.985,79.665,3.03706).pos;
+ ground.surface([[-5.36,0],[5.36,0],[5.36,3.4],[2,5.8],[-2.73,5.8],[-5.36,3.4],[-5.36,0]].map(p=>sut(...p)),.106,0xcebdab,.81);
+ ground.ribbon([sut(-.31,3),sut(-1.41,9),sut(-1.23,19.64)],2.85,.12,0xcbbba5);
+ for(const s of [-1,1])for(let i=0;i<3;i++)bush(...sut(s*(4.12+1.11*i),1.09));
+ const nt=place(228.925,38.98,-2.20851).pos;
+ ground.surface([[-1.4,0],[18.5,0],[22.78,-6.2],[25,-5.66],[20.39,5.7],[12.23,8.14],
+  [1.12,8.14],[-1.4,5.61],[-1.4,0]].map(p=>nt(...p)),.108,0xcfbda2,.83);
+ for(const u of [1.48,5.62,9.76,13.9,18.04])ground.ribbon([nt(u,2.3),nt(u,6.3)],.047,.128,0xaa9886);
+ for(const u of [-7.78,-3.45])bench(...nt(u,4.83),-2.20851);
+ for(let j=0;j<5;j++){
+   const {box}=place(...nt(-2.86-j*2.35,1.38));
+   for(let i=0;i<7;i++)box(0,.46+i*.28,0,1.48-i*.18,.34,1.48-i*.18,i%2?leaf:0x587743);
+   box(0,.21,0,.26,.54,.26,0x705332);
+ }
  // Paving between Young and Olin and the smaller west court at Carnegie.
  // Local offsets follow the entrance normals and the mapped path junctions.
  const young=place(-33.52,55.07,3.072).pos;
