@@ -1,0 +1,39 @@
+{
+  "id": "843198948",
+  "references": [
+    [
+      "Cheek-Evans porch - Centre College",
+      "https://www.centre.edu/sites/default/files/styles/480x480/public/2026-06/cheek_evans_gallery_480x480.jpg?h=7f412c8f&itok=hHnuA_A0"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198948.jpg"
+    ],
+    [
+      "Historical view of the three residences - Centre College Digital Archives",
+      "https://centre.omeka.net/items/show/192"
+    ]
+  ],
+  "observed": "The visible entrance has an oval vent in its triangular pediment, iron rails and a glazed transom. Pairs of windows sit between pale inset panels.",
+  "assumptions": "The second porch repeats the photographed design. The sign order, rear doors and side windows are inferred. The steps follow the terrain.",
+  "expect": {
+    "width": 45.05,
+    "depth": 13.7,
+    "columns": 4,
+    "doors": 4,
+    "porches": 2,
+    "gables": 2,
+    "panels": 58,
+    "dormers": 2
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the paired windows, recessed panels and narrow bay over the porch. The photograph covers one entrance. The other follows the second mapped path."
+    },
+    "roof": {
+      "reference": 1,
+      "note": "Check the longer span between the two front roof projections. The small rear roof penetrations are simplified."
+    }
+  }
+}

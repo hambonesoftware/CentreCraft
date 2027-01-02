@@ -1,0 +1,39 @@
+{
+  "id": "843198113",
+  "references": [
+    [
+      "East entrance - Centre College",
+      "https://www.centre.edu/sites/default/files/styles/1300x860/public/2026-05/rh_-_nevin_exterior_1200x800.jpg?h=10d202d3&itok=CBc5XG_0"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198113.jpg"
+    ],
+    [
+      "Nevin in about 1968 - Charles A. Thomas, Centre College Digital Archives",
+      "https://centre.omeka.net/items/show/1061"
+    ]
+  ],
+  "observed": "The porch has two pairs of columns, a recessed door with a curved fanlight, and a white balcony. Divided windows and low basement openings continue around the corner.",
+  "assumptions": "Only one current entrance was confirmed. The second porch in the archive photo is omitted. Rear windows and chimney heights are estimates.",
+  "expect": {
+    "width": 30.16,
+    "depth": 35.78,
+    "columns": 4,
+    "doors": 1,
+    "arches": 1,
+    "porches": 1,
+    "stacks": 2,
+    "roofRuns": 2
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the offset balcony, the paired supports and the basement windows. The workshop shows the full east wall, including bays obscured by leaves in the photograph."
+    },
+    "roof": {
+      "reference": 1,
+      "note": "The roof turns through a right angle over the two wings. Compare their lengths after rotating the aerial a quarter turn. The ridge junction and smaller vents are simplified."
+    }
+  }
+}

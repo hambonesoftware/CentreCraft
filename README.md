@@ -8,6 +8,17 @@ Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The cam
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
 
+## Nevin, Acheson-Caldwell, Cheek-Evans and Yerkes · 3.6
+
+| Workshop | Walk | What to compare |
+| --- | --- | --- |
+| [Nevin Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198113&view=orbit) | [East balcony](https://hambonesoftware.github.io/CentreCraft/?building=843198113&view=walk) | Two pairs of columns, a curved fanlight and a balcony on the L-shaped building. The second historic porch remains unconfirmed. |
+| [Acheson-Caldwell Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198949&view=front) | [Acheson entrance](https://hambonesoftware.github.io/CentreCraft/?building=843198949&view=walk) | Each gabled porch lines up with a path and a narrow stack of windows. |
+| [Cheek-Evans Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198948&view=front) | [Cheek entrance](https://hambonesoftware.github.io/CentreCraft/?building=843198948&view=walk) | Paired windows and inset panels run between the two entrance bays. |
+| [Yerkes Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198947&view=orbit) | [West porch](https://hambonesoftware.github.io/CentreCraft/?building=843198947&view=walk) | Fluted columns, transoms, narrow iron rails and oval vents frame the doors. |
+
+The three paired residences have estimated service doors where the rear paths meet the mapped walls. Select **Front** or **Roof** in each workshop to see the matching evidence.
+
 ## Pearl, Northside and Bingham · 3.5
 
 | Workshop | Walk | What to compare |

@@ -1,0 +1,39 @@
+{
+  "id": "843198949",
+  "references": [
+    [
+      "Acheson and Caldwell entrances - Centre College",
+      "https://www.centre.edu/sites/default/files/styles/480x480/public/2026-06/acheson_caldwell_480x480.jpg?h=7f412c8f&itok=iRqFDHJR"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198949.jpg"
+    ],
+    [
+      "Historical view of the three residences - Centre College Digital Archives",
+      "https://centre.omeka.net/items/show/192"
+    ]
+  ],
+  "observed": "The front has two separate pedimented entrances. Narrow windows rise above the doors, alternating with wider paired windows separated vertically by light panels.",
+  "assumptions": "Trees obscure part of the front. Window spacing, sign placement and the rear service doors at two path ends are inferred.",
+  "expect": {
+    "width": 37.58,
+    "depth": 13.91,
+    "columns": 4,
+    "doors": 4,
+    "porches": 2,
+    "gables": 2,
+    "panels": 46,
+    "dormers": 2
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the two porches with their narrow windows above. The oblique photo compresses the space between entrances. The model shows the entire wall straight on."
+    },
+    "roof": {
+      "reference": 1,
+      "note": "Two front roof projections and two wider rear sections interrupt the main slopes. Their exact widths and the roof pitch are estimated."
+    }
+  }
+}
