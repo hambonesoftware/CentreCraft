@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {isolate} from './campus.js';
+import {isolate,useLook} from './campus.js';
 import {surveyGround} from './facade.mjs';
 import {oldPlan,buildOldCentre} from './old-centre.mjs';
 import * as grounds from './grounds.mjs';
@@ -91,6 +91,8 @@ async function workshop(){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
  renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const look=await import('./realism.mjs').then(m=>m.createLook(renderer,{stage:false})).catch(e=>{console.warn('Realistic finish unavailable, using plain boxes',e);return null;});
+ if(look)useLook(look);
  const [catalog,data,terrain,evidence,imagery]=await Promise.all([
    access('building-catalog'),access('campus-data'),access('terrain'),access('building-evidence'),access('imagery-survey').catch(()=>null)
  ]);
@@ -103,7 +105,8 @@ async function workshop(){
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.017;
  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.ShadowMaterial({opacity:.19}));
  shadow.rotation.x=-Math.PI/2;shadow.receiveShadow=true;
- scene.add(new THREE.HemisphereLight(0xe9f6ff,0xf4e5ce,1.8),sun,shadow);
+ const hemi=new THREE.HemisphereLight(0xe9f6ff,0xf4e5ce,1.8);scene.add(hemi,sun,shadow);
+ look?.bench(scene,sun,hemi);
  const records=catalog.buildings.sort((a,b)=>Number(a.name.startsWith('Building ·'))-Number(b.name.startsWith('Building ·'))||a.name.localeCompare(b.name));
  const requested=params.get('id')||'old';
  let record=records.find(r=>r.id===requested||r.key===requested)||records[0];
@@ -129,7 +132,7 @@ async function workshop(){
    camera.updateProjectionMatrix();
    sun.position.set(Math.sin(angle-.62),1.28,Math.cos(angle-.62)).multiplyScalar(radius);
    Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:radius*5});
-   sun.shadow.camera.updateProjectionMatrix();
+   sun.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;
    controls.update();render();
    for(const b of el('views').children)b.setAttribute('aria-pressed',String(b.textContent===view));
    text('figure',view==='Orbit'?'Oblique view':view==='Roof'?'Roof plan':view+' elevation');
@@ -151,7 +154,8 @@ async function workshop(){
    record=r;
    if(subject){
      scene.remove(subject);
-     subject.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.localFinish)o.material.dispose();});
+     if(look)look.clear(subject);
+     subject.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(look&&o.isMesh)o.geometry.dispose();if(o.userData.localFinish)o.material.dispose();});
    }
    subject=isolate(r,env);
    box=new THREE.Box3().setFromObject(subject);

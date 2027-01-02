@@ -1,17 +1,37 @@
+// With a textured finish the courses come from the surface, so each stretch of
+// wall is one panel in the average brick colour instead of thousands of bricks.
+let whole=false;
+export function flatWalls(on){whole=on;}
+export function blended(brick){
+  const seen=new Set();for(let i=0;i<40;i++)seen.add(brick());
+  const rgb=[...seen].map(c=>typeof c==='string'?parseInt(c.slice(1),16):c);
+  const mean=s=>Math.round(rgb.reduce((t,c)=>t+(c>>s&255),0)/rgb.length);
+  return mean(16)<<16|mean(8)<<8|mean(0);
+}
+// The solid parts of a wall, as bands between the edges of its openings.
+export function panels(spans,left,right,bottom,top,lay){
+  const cuts=[...new Set([bottom,top,...spans.flatMap(o=>[o.y,o.t])])].sort((a,b)=>a-b);
+  for(let j=1;j<cuts.length;j++){
+    const lo=cuts[j-1],hi=cuts[j];
+    const gaps=spans.filter(o=>o.y<hi&&o.t>lo).sort((a,b)=>a.l-b.l);
+    let start=left;
+    for(const gap of [...gaps,{l:right}]){
+      if(gap.l-start>.001)lay((gap.l+start)/2,(hi+lo)/2,gap.l-start,hi-lo);
+      start=gap.r;
+    }
+  }
+}
+
 // Distances in metres. Each wall uses horizontal station, elevation and
 // outward offset. The masonry and glass share the same opening rectangles.
 export function cutWall(put,left,right,bottom,top,holes,brick,mortar){
     const spans=holes.map(([x,y,w,h,kind])=>({x,y,w,h,kind,l:x-w/2,r:x+w/2,t:y+h}));
-    const cuts=[...new Set([bottom,top,...spans.flatMap(o=>[o.y,o.t])])].sort((a,b)=>a-b);
-    for(let j=1;j<cuts.length;j++){
-      const lo=cuts[j-1],hi=cuts[j];
-      const gaps=spans.filter(o=>o.y<hi&&o.t>lo).sort((a,b)=>a.l-b.l);
-      let start=left;
-      for(const gap of [...gaps,{l:right}]){
-        if(gap.l-start>.001)put((gap.l+start)/2,(hi+lo)/2,-.197,gap.l-start,hi-lo,.27,mortar);
-        start=gap.r;
-      }
+    if(whole){
+      const color=blended(brick);
+      panels(spans,left,right,bottom,top,(u,y,w,h)=>put(u,y,-.1635,w,h,.337,color));
+      return spans;
     }
+    panels(spans,left,right,bottom,top,(u,y,w,h)=>put(u,y,-.197,w,h,.27,mortar));
     const n=Math.ceil((top-bottom)/.135),dy=(top-bottom)/n;
     for(let j=0;j<n;j++){
       const low=bottom+j*dy,high=low+dy;

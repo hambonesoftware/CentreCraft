@@ -177,6 +177,7 @@ export function buildOldCentre(box,{eave=8.3,peak=12.1,frontDrop=.62,rearDrop=.1
     }
     for(const x of columns){
       audit.columns.push([x,z]);
+      if(box.column){box.column(x,z,0,y-1.03,.515,white);continue;}
       // Merge contiguous voxels across the shaft, preserving the stepped taper.
       const shaft=y-1.33;
       for(let j=0;j<14;j++){

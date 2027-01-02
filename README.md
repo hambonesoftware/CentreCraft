@@ -2,11 +2,19 @@
 
 [Explore the campus](https://hambonesoftware.github.io/CentreCraft/) · [Old Centre geometry report](https://hambonesoftware.github.io/CentreCraft/old-centre-audit.json)
 
-Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The campus combines OpenStreetMap geometry, measured terrain, roof surface estimates, photo-referenced landmarks and inferred architecture. Each release rebuilds geographic inputs. Buildings and landscape details have different levels of evidence.
+Unofficial 3D reconstruction of Centre College in Danville, Kentucky. The campus combines OpenStreetMap geometry, measured terrain, roof surface estimates, photo-referenced landmarks and inferred architecture. Each release rebuilds geographic inputs. Buildings and landscape details have different levels of evidence.
 
 ## Explore
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
+
+## Realistic finish · 3.7
+
+The campus is drawn with brick, stone, shingle, glass, leaves and grass under a real sky. Every building keeps the shape, openings and measurements of its generator. Only the way it is drawn has changed.
+
+`realism.mjs` reads the same boxes the generators have always produced. It joins bricks into walls, turns stepped slopes, arches and columns into smooth ones, and rebuilds measured roofs as flat planes. Surfaces are illustrative: bond patterns, tree species and weathering are not surveyed. Trees still stand on the estimated canopy points, and the fields past the survey edge are invented.
+
+The page sends a frame only after the graphics chip has finished the last one. It lowers sharpness while the view moves and sharpens again when it stops. If `textures/` or the module cannot load, the plain boxes appear instead.
 
 ## Nevin, Acheson-Caldwell, Cheek-Evans and Yerkes · 3.6
 

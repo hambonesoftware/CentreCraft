@@ -95,6 +95,20 @@ node scripts/capture.mjs old wiseman 338823243
 
 The `--check` pass selects every record in WebGL and checks the renderer for errors without saving images. The final command writes six 2560 × 1440 PNGs and the source record for each subject under `qa/captures/ID/`. Use `--all` instead of keys for the complete inventory. Allow time and storage for six images per building. `CENTRECRAFT_URL` can point at a deployed preview with a trailing slash. `BROWSER_CHANNEL` can select an installed browser such as msedge. Captures do not update comparison notes automatically.
 
+## Surfaces, sky and planting
+
+Generators keep calling `box(x, y, z, width, height, depth, colour)`. The colour decides the material, so pick from the existing palette: `shade()` in `realism.mjs` shows how each one is read. The checks in Node and the plain fallback use the boxes as they are.
+
+The files in `textures/` are generated, with no outside images. Rebuild them only after changing a script:
+
+~~~powershell
+python scripts/bake-materials.py
+node scripts/bake-sky.mjs
+blender -b --python scripts/bake-foliage.py
+~~~
+
+`sun.mjs` holds both sun positions. The skies are painted for exactly those directions, so run the sky script again after moving the sun.
+
 ## 5. Publish and verify
 
 Commit source profiles, generator changes and tests. The ignored `_site/` and `qa/` folders hold generated data and local captures. A push to main runs the Pages workflow and publishes the catalog alongside the model if the checks pass. Verify the correct record on the live site, open a fixed elevation and test the walk link. Example links are [Old Centre front](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=862174546&view=front) and [Wiseman in context](https://hambonesoftware.github.io/CentreCraft/?building=843198951&view=walk).
