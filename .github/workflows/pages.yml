@@ -20,7 +20,8 @@ jobs:
         run: |
           test -s index.html
           mkdir -p _site
-          cp index.html campus.js academic.mjs centers.mjs halls.mjs old-centre.mjs grounds.mjs sports.mjs facade.mjs workshop.html workshop.mjs survey.html evidence.html _site/
+          cp index.html campus.js academic.mjs centers.mjs halls.mjs old-centre.mjs grounds.mjs sports.mjs facade.mjs realism.mjs sun.mjs workshop.html workshop.mjs survey.html evidence.html _site/
+          cp -r textures _site/
           touch _site/.nojekyll
       - name: Validate JavaScript modules
         run: |
@@ -31,6 +32,8 @@ jobs:
           node --check halls.mjs
           node --check old-centre.mjs
           node --check facade.mjs
+          node --check realism.mjs
+          node --check sun.mjs
           node --check workshop.mjs
           python3 -c "from pathlib import Path; s=Path('index.html').read_text(); Path('/tmp/index.mjs').write_text(s.split('<script type=\"module\">')[1].split('</script>')[0])"
           node --check /tmp/index.mjs

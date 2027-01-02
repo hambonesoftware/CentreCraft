@@ -68,6 +68,8 @@ export function buildHall(kit){
      put(x,base+t+i*.052,out-depth/2,b,.054,depth,ivory);
      for(const s of [-1,1])put(x+s*b/2,base+t+i*.052,out-skin/2+.06,.21,.056,skin+.21,roof);
    }
+   // A curved top is still wide open here, so a flat crown closes it.
+   if(curved)put(x,base+t+.512,out-((t+.36)/slope)/2+.06,.44*w+.21,.07,(t+.36)/slope+.21,roof);
  }
  function portal(put,x,width,spring){
    const r=width/2;

@@ -111,7 +111,8 @@ export function buildCampus({data,ground,b,evidence,frame,inside,photoFront,resi
    const rectangular=ring.length<=5;
    const mainV=((front.a[0]+front.ux*front.len/2-r.x)*-Math.sin(r.a)
              +(front.a[1]+front.uz*front.len/2-r.z)*Math.cos(r.a));
-   for(let j=0;j<n;j++){
+   if(b.sweep){if(!only||only===id)b.sweep({p,frame:r,base,h,rise,gable,rectangular,color:cap,wall,...(type==='arts'?{ridge:mainV,span:front.len,low:rise*.18}:{})});}
+   else for(let j=0;j<n;j++){
      const v=(j+.5)*step-r.d/2,xs=[];
      for(let i=1;i<ring.length;i++){
        const [x,z]=ring[i-1],[u,w]=ring[i];
@@ -477,6 +478,7 @@ export function plantCanopy({data,evidence,ground,b,obstacles,sites,inside,dist,
    if(trees.some(p=>(x-p[0])**2+(z-p[1])**2<86))continue;
    const h=clamp(measure*.82,5.4,14.5),y=ground.y(x,z),random=rng(9145*x+z);
    const shades=[0x45623d,0x5b7942,0x708645,0x466d45,0x7e934e],r=h*.262;
+   if(b.tree){b.tree(x,y,z,h,9145*x+z);trees.push([x,z,h]);continue;}
    b.box(x,y+.31*h,z,.44,h*.65,.44,0x705238);
    const tint=Math.floor(random()*4);
    for(let j=0;j<5;j++){

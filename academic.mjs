@@ -186,6 +186,7 @@ export function buildAcademic(n,b){
  function column(u,v,bottom,top,radius){
    const len=top-bottom;
    audit.columns++;
+   if(b.column){b.column(...world(u,v),bottom,top,radius,ivory);return;}
    for(let j=0;j<14;j++){
      const rr=radius*(1-.095*j/14),count=11,d=2*rr/count;
      for(let i=-5;i<=5;i++)box(u,bottom+.21+(j+.5)*(len-.46)/14,v+i*d,2*Math.sqrt(rr*rr-i*i*d*d),(len-.46)/14+.001,d+.001,ivory);
