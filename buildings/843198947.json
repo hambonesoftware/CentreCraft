@@ -1,0 +1,39 @@
+{
+  "id": "843198947",
+  "references": [
+    [
+      "Yerkes House entrance - Centre College",
+      "https://www.centre.edu/sites/default/files/styles/480x480/public/2026-06/yerkes_gallery_480x480.jpg?h=7f412c8f&itok=3zGyyWQI"
+    ],
+    [
+      "Roof plan · KyFromAbove, Kentucky Division of Geographic Information",
+      "https://hambonesoftware.github.io/CentreCraft/reference-images/843198947.jpg"
+    ],
+    [
+      "Historical view of the three residences - Centre College Digital Archives",
+      "https://centre.omeka.net/items/show/192"
+    ]
+  ],
+  "observed": "The entrance photograph shows fluted columns, a name on the lintel, an oval vent, sidelights, a glazed transom and slender dark railings.",
+  "assumptions": "The second porch repeats the photographed entrance. Full window spacing, rear entrances and the stair dimensions are estimated.",
+  "expect": {
+    "width": 40.49,
+    "depth": 14.04,
+    "columns": 4,
+    "doors": 4,
+    "porches": 2,
+    "gables": 2,
+    "panels": 46,
+    "dormers": 2
+  },
+  "comparisons": {
+    "front": {
+      "reference": 0,
+      "note": "Compare the porch details at high zoom. The photograph shows one doorway. Two paths meet the west wall, so the model uses two matching entrances."
+    },
+    "roof": {
+      "reference": 1,
+      "note": "The aerial runs north to south. The workshop rotates the roof so the west entrances face down. Compare the ridge length and two projections, whose heights are approximate."
+    }
+  }
+}

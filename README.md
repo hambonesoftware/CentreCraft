@@ -2,11 +2,30 @@
 
 [Explore the campus](https://hambonesoftware.github.io/CentreCraft/) · [Old Centre geometry report](https://hambonesoftware.github.io/CentreCraft/old-centre-audit.json)
 
-Unofficial voxel reconstruction of Centre College in Danville, Kentucky. The campus combines OpenStreetMap geometry, measured terrain, roof surface estimates, photo-referenced landmarks and inferred architecture. Each release rebuilds geographic inputs. Buildings and landscape details have different levels of evidence.
+Unofficial 3D reconstruction of Centre College in Danville, Kentucky. The campus combines OpenStreetMap geometry, measured terrain, roof surface estimates, photo-referenced landmarks and inferred architecture. Each release rebuilds geographic inputs. Buildings and landscape details have different levels of evidence.
 
 ## Explore
 
 Choose **Explore campus** to jump to a building, courtyard or playing field. Drag to orbit, pinch or scroll to zoom, or choose **Walk** and use WASD or the on-screen arrows. Old Centre opens an oblique inspection view. Front and Rear face each portico straight on. Open Info for the campus inventory and references.
+
+## Realistic finish · 3.7
+
+The campus is drawn with brick, stone, shingle, glass, leaves and grass under a real sky. Every building keeps the shape, openings and measurements of its generator. Only the way it is drawn has changed.
+
+`realism.mjs` reads the same boxes the generators have always produced. It joins bricks into walls, turns stepped slopes, arches and columns into smooth ones, and rebuilds measured roofs as flat planes. Surfaces are illustrative: bond patterns, tree species and weathering are not surveyed. Trees still stand on the estimated canopy points, and the fields past the survey edge are invented.
+
+The page sends a frame only after the graphics chip has finished the last one. It lowers sharpness while the view moves and sharpens again when it stops. If `textures/` or the module cannot load, the plain boxes appear instead.
+
+## Nevin, Acheson-Caldwell, Cheek-Evans and Yerkes · 3.6
+
+| Workshop | Walk | What to compare |
+| --- | --- | --- |
+| [Nevin Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198113&view=orbit) | [East balcony](https://hambonesoftware.github.io/CentreCraft/?building=843198113&view=walk) | Two pairs of columns, a curved fanlight and a balcony on the L-shaped building. The second historic porch remains unconfirmed. |
+| [Acheson-Caldwell Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198949&view=front) | [Acheson entrance](https://hambonesoftware.github.io/CentreCraft/?building=843198949&view=walk) | Each gabled porch lines up with a path and a narrow stack of windows. |
+| [Cheek-Evans Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198948&view=front) | [Cheek entrance](https://hambonesoftware.github.io/CentreCraft/?building=843198948&view=walk) | Paired windows and inset panels run between the two entrance bays. |
+| [Yerkes Hall](https://hambonesoftware.github.io/CentreCraft/workshop.html?id=843198947&view=orbit) | [West porch](https://hambonesoftware.github.io/CentreCraft/?building=843198947&view=walk) | Fluted columns, transoms, narrow iron rails and oval vents frame the doors. |
+
+The three paired residences have estimated service doors where the rear paths meet the mapped walls. Select **Front** or **Roof** in each workshop to see the matching evidence.
 
 ## Pearl, Northside and Bingham · 3.5
 

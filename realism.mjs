@@ -600,7 +600,10 @@ const LEAF_PLACE=`
  vec2 heart=(floor(iAt.xz/${CELL}.)+.5)*${CELL}.;
  float share=clamp(pow(uEye.w/max(distance(vec3(heart.x,iAt.y,heart.y),uEye.xyz),uEye.w),1.2),.07,1.);
  vec3 axis=normalize(iTurn.xyz*2.-1.+vec3(.001));float turn=iTurn.w*6.2831853,tc=cos(turn),ts=sin(turn);
- vec3 leafAt=vec3(position.xy*iAt.w*pow(share,-.46),0.);
+ float span=iAt.w*pow(share,-.46);
+ // A spray right at the eye would only block the view, and costs the most to draw.
+ span*=smoothstep(2.6,5.2,distance(iAt.xyz,uEye.xyz)/iAt.w);if(uEye.w>1e8)span=iAt.w;
+ vec3 leafAt=vec3(position.xy*span,0.);
  leafAt=leafAt*tc+cross(axis,leafAt)*ts+axis*dot(axis,leafAt)*(1.-tc);`;
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
  `vec3 CustomToneMapping(vec3 color){vec3 c=pow(clamp(AgXToneMapping(color),0.,1.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.62);
@@ -667,7 +670,8 @@ function materials(u){
       reflectedLight.directDiffuse*=1.+1.5*through;reflectedLight.indirectDiffuse*=min(1.,.35+.75*dot(vInk,vec3(.33)));`],
      ['#include <fog_fragment>',HAZE]]);
     s.fragmentShader=s.fragmentShader.replace('uniform sampler2D uLeaf;','uniform sampler2D uLeaf;uniform vec3 uSun;');};
-   m.alphaToCoverage=true;return m;})(),
+   // Soft leaf edges must not leave see-through holes in the page's canvas.
+   m.alphaToCoverage=true;Object.assign(m,{blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});return m;})(),
   leafShadow:(()=>{const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
    m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
     s.vertexShader=swap(s.vertexShader,[['#include <common>','#include <common>\nvarying vec2 vLeaf;\n'+LEAF_HEAD],['#include <begin_vertex>',LEAF_PLACE+`vec3 transformed=iAt.xyz+leafAt;
@@ -982,12 +986,16 @@ export async function createLook(renderer,{folder='./textures/',stage=true}={}){
  // Draw only when something changed. While the view moves, trade sharpness for
  // speed until the motion is smooth, then redraw the still picture in full.
  const full=renderer.getPixelRatio(),last=new THREE.Matrix4(),lens=new THREE.Matrix4();
- let quick=small?.8:1,mean=0,then=0,moving=false,still=0;
+ let quick=small?.8:1,mean=0,then=0,moving=false,still=0,fence=null;
+ // A slow graphics chip must not fall behind: queued frames add up until the
+ // driver gives up and the page goes blank. Send a frame only once the last is done.
+ const send=(scene,camera)=>{renderer.render(scene,camera);fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();};
  look.draw=(scene,camera,target,sun,walking,now)=>{
+  if(fence){if(!gl.isContextLost()&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return;gl.deleteSync(fence);fence=null;}
   camera.updateMatrixWorld();
   const shift=look.frame(camera,target,sun,walking),live=shift||look.stale||!last.equals(camera.matrixWorld)||!lens.equals(camera.projectionMatrix);
   if(!live){
-   if(moving&&now-still>240){moving=false;renderer.setPixelRatio(full);renderer.render(scene,camera);}
+   if(moving&&now-still>240){moving=false;renderer.setPixelRatio(full);send(scene,camera);}
    return;
   }
   last.copy(camera.matrixWorld);lens.copy(camera.projectionMatrix);look.stale=false;still=now;
@@ -999,7 +1007,7 @@ export async function createLook(renderer,{folder='./textures/',stage=true}={}){
   }
   moving=true;then=now;
   if(Math.abs(renderer.getPixelRatio()-full*quick)>.001)renderer.setPixelRatio(full*quick);
-  renderer.render(scene,camera);
+  send(scene,camera);
  };
  renderer.domElement.addEventListener('webglcontextrestored',()=>{look.stale=look.dirty=true;for(const m of Object.values(modes))m.env=null;look.lost?.();look.grass?.survey();});
  renderer.shadowMap.autoUpdate=false;

@@ -159,11 +159,13 @@ const expandedAudit=[];
 for(const key of ['nevin','cooper','lamotte','stevenson','caldwell','cheek','yerkes']){
  const profile=profiles.find(p=>p.key===key),f=data.features.find(f=>String(f.id)===profile.id&&f.kind==='building');assert(f,key+' footprint missing');
  const edge=photoFront(f.points,profile);assert(edge,key+' facade missing');
- const baseY=Math.max(...f.points.map(([x,z])=>height(x,z)))+.06;
+ const baseY=buildingBase(academicGround,f.points,profile);
  const rec=JSON.parse(fs.readFileSync('_site/building-evidence.json','utf8')).buildings[profile.id];
  const accepted=compatibleLandmarkRoof(profile,rec,baseY,dem.referenceElevation);
  const n={id:profile.id,p:f.points,profile,photoEdge:edge,baseY,groundHeight:height,evidence:accepted?rec:null,height:accepted?Math.max(2.5,rec.eaveElevationM-dem.referenceElevation-baseY):profile.height};
- count=0;buildResidence(n);
+ count=0;
+ if(edge.end)buildAcademicHall(n);
+ else buildResidence(n);
  assert(count>1000&&count<500000,key+' voxel budget '+count);
  assert(n.expandedAudit.entrance&&n.expandedAudit.windowOpenings>0&&n.expandedAudit.brickVoxels>1000,key+' masonry/entrance missing');
  if(key==='nevin')assert.equal(n.expandedAudit.porchColumns,4);
@@ -171,6 +173,27 @@ for(const key of ['nevin','cooper','lamotte','stevenson','caldwell','cheek','yer
    const a=n.expandedAudit;
    assert(accepted&&a.roofRuns===(key==='nevin'?2:1),key+' missing measured roof');
    assert.equal(a.doors.length,profile.doors.length,key+' entrance count');
+   if(edge.end){
+     const q=n.academicAudit;
+     const expected={nevin:[30.15,1,0],caldwell:[37.57,2,2],cheek:[45.05,2,2],yerkes:[40.49,2,2]}[key];
+     assert(Math.abs(edge.len-expected[0])<.2,key+' divided front');
+     assert(q.footing<0&&f.points.every(([x,z])=>q.footing<height(x,z)-baseY),key+' exposed footing');
+     assert.equal(q.porches,expected[1]);
+     assert.equal(n.porches.length,q.porches);
+     assert.equal(q.rearExits.length,expected[2]);
+     assert.equal(q.doors,q.porches+q.rearExits.length);
+     assert(q.landings.every(l=>l.count>0&&l.rise>0&&l.rise<=.17),key+' step rise');
+     assert.equal(q.landings.length,q.doors);
+     assert(q.roofRuns===a.roofRuns&&q.peak>n.height);
+     if(key==='nevin'){
+       assert(q.arches===1&&q.balusters>12&&q.stacks===2&&q.basement>5&&q.columns===4);
+     }else{
+       assert(q.panels>16&&q.dormers===2&&q.columns===4&&q.gables===2);
+       for(const [x,z] of q.rearExits)assert(features('path').some(f=>f.points.some(([u,v])=>Math.hypot(x-u,z-v)<.2)),key+' rear access');
+     }
+     fs.writeFileSync('_site/'+key+'-audit.json',JSON.stringify({...q,instances:count,roofAccepted:accepted,wallHeightM:n.height},null,2));
+     console.log(profile.name+' reconstruction audit',JSON.stringify(q));
+   }
    for(const [x,z] of a.doors){
      assert(profile.doors.some(([u,v])=>Math.hypot(x-u,z-v)<.2),key+' door position');
      const distance=Math.min(...features('path').flatMap(f=>f.points.map(([u,v])=>Math.hypot(x-u,z-v))));

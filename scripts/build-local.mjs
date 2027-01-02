@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 fs.mkdirSync('_site',{recursive:true});
-for(const file of ['index.html','campus.js','academic.mjs','centers.mjs','halls.mjs','old-centre.mjs','facade.mjs','realism.mjs','sun.mjs','grounds.mjs','sports.mjs','workshop.html','workshop.mjs','survey.html','evidence.html']){
+for(const file of ['index.html','campus.js','academic.mjs','centers.mjs','halls.mjs','quad.mjs','old-centre.mjs','facade.mjs','realism.mjs','sun.mjs','grounds.mjs','sports.mjs','workshop.html','workshop.mjs','survey.html','evidence.html']){
  fs.copyFileSync(file,'_site/'+file);
 }
 fs.cpSync('textures','_site/textures',{recursive:true});

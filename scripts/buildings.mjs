@@ -165,11 +165,11 @@ function describe(id,f){
    height=Math.max(n.height,usedRoof?roof.peak:n.height+(n.pitched?n.roofRise:0));
    if(profile){
      kit.makeDetail(n);
-     const g=n.expandedAudit||n.academicAudit||{};
+     const g=n.academicAudit||n.expandedAudit||{};
      audit={instances,windows:g.windowOpenings,columns:g.porchColumns??g.eastColumns};
      if(n.academicAudit){
        height=g.peak;
-       audit={instances,windows:g.windowOpenings,columns:g.columns,arches:g.arches,doors:g.doors,gables:g.gables,vents:g.vents,dormers:g.dormers,towers:g.towers,piers:g.piers,skylights:g.skylights,canopies:g.canopies};
+       audit={instances,windows:g.windowOpenings,columns:g.columns,arches:g.arches,doors:g.doors,gables:g.gables,vents:g.vents,dormers:g.dormers,towers:g.towers,piers:g.piers,skylights:g.skylights,canopies:g.canopies,stacks:g.stacks,panels:g.panels,porches:g.porches,roofRuns:g.roofRuns};
      }
      anchor=n.academicAudit?.entrance||profile.doors?.find(([x,z])=>Math.abs((x-front.x)*front.nx+(z-front.z)*front.nz)<.28);
    }else{
@@ -185,8 +185,8 @@ function describe(id,f){
    assert(instances>0,'No geometry');
  }
  assert([fit.x,fit.z,dimensions.width,dimensions.depth,baseY,height].every(Number.isFinite)&&height>0);
- let walk=walkPosition(front,key==='roush'?[front.x,front.z]:anchor||[front.x,front.z],({pearl:19,northside:31,bingham:18,norton:22,roush:31,sutcliffe:19,crounse:22,olin:17,young:19,breck:15,carnegie:18})[key]??12);
- if(walk&&edge?.end)walk.pitch=({pearl:.23,northside:.16,bingham:.18,norton:.16,roush:.09,sutcliffe:.225,crounse:.245,young:.25,breck:.252,carnegie:.17})[key]??.2;
+ let walk=walkPosition(front,key==='roush'?[front.x,front.z]:anchor||[front.x,front.z],({nevin:15,caldwell:14,cheek:14,yerkes:14,pearl:19,northside:31,bingham:18,norton:22,roush:31,sutcliffe:19,crounse:22,olin:17,young:19,breck:15,carnegie:18})[key]??12);
+ if(walk&&edge?.end)walk.pitch=({nevin:.21,caldwell:.205,cheek:.21,yerkes:.185,pearl:.23,northside:.16,bingham:.18,norton:.16,roush:.09,sutcliffe:.225,crounse:.245,young:.25,breck:.252,carnegie:.17})[key]??.2;
  if(!walk){
    for(const other of [...walls].sort((a,b)=>b.len-a.len)){
      walk=walkPosition(other,[other.x,other.z]);
@@ -214,7 +214,7 @@ function describe(id,f){
  if(!walk||walk.alternate)warnings.push('Check the obstructed front approach');
  const inferred=extra.assumptions||kit.elevationSpecs[key]?.coverage||
    (custom||replacement?'Facility layout and visible details are estimates.':'Opening sizes, bay spacing and unseen elevations are estimated.');
- const origin=['pearl','northside','bingham'].includes(key)?'halls.mjs':['roush','norton','sutcliffe'].includes(key)?'centers.mjs':edge?.end?'academic.mjs':custom||replacement?'sports.mjs':old?'old-centre.mjs':group?'grounds.mjs':profile?'campus.js':'facade.mjs';
+ const origin=edge?.end&&profile?.doors?'quad.mjs':['pearl','northside','bingham'].includes(key)?'halls.mjs':['roush','norton','sutcliffe'].includes(key)?'centers.mjs':edge?.end?'academic.mjs':custom||replacement?'sports.mjs':old?'old-centre.mjs':group?'grounds.mjs':profile?'campus.js':'facade.mjs';
  return {id,name,key,kind,origin,source:custom||replacement?'Reconstructed venue':'OpenStreetMap',
    comparisons,observed:extra.observed||'',assumptions:inferred,recipe:extra.recipe,references,warnings,
    front:{...front,method},walk,dimensions,baseY:round(baseY),height:round(height),roof,usedRoof,

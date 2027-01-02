@@ -504,7 +504,7 @@ function compatibleLandmarkRoof(profile,record,baseY,datum){
    const [lo,hi,peak]=({norton:[9,12,14],roush:[4,7,10.4],sutcliffe:[8,12,15.7]})[profile.key];
    return record.interiorCoverage>=.8&&e>=lo&&e<=hi&&Math.abs(p-peak)<1.25;
  }
- if(expandedKeys.has(profile.key)||['pearl','northside'].includes(profile.key)){const e=record.eaveElevationM-datum-baseY,r=record.peakElevationM-record.eaveElevationM;return record.interiorCoverage>=.80&&e>=4.5&&e<=20&&r>=0&&r<=9;}
+ if(profile.doors||['pearl','northside'].includes(profile.key)){const e=record.eaveElevationM-datum-baseY,r=record.peakElevationM-record.eaveElevationM;return record.interiorCoverage>=.80&&e>=4.5&&e<=20&&r>=0&&r<=9;}
  if(!m){const eave=record.eaveElevationM-datum-baseY,rise=record.peakElevationM-record.eaveElevationM;return ['young','breck','carnegie','crounse','olin','norton','roush'].includes(profile.key)&&record.interiorCoverage>=.85&&Math.abs(eave-profile.height)<=2.0&&rise>=0&&rise<=8;}
  const accepted={bingham:['hip'],young:['hip','flat','gable-long','gable-short'],breck:['hip','gable-long','gable-short'],carnegie:['hip'],norton:['flat'],crounse:['hip'],olin:['flat','hip','gable-long'],roush:['flat','hip']};
  const eave=m.eaveElevationM-datum-baseY,rise=m.ridgeElevationM-m.eaveElevationM;
@@ -518,7 +518,7 @@ function buildAcademicHall(n){
  return b.finish(new THREE.Group(),true);
 }
 
-const expandedKeys=new Set(residences.map(r=>r.key));
+const expandedKeys=new Set(residences.filter(r=>r.style==='pediment').map(r=>r.key));
 function makeDetail(n){
  if(expandedKeys.has(n.profile?.key))return buildResidence(n);
  if(n.photoEdge?.end&&n.profile)return buildAcademicHall(n);
@@ -560,6 +560,36 @@ async function groundModel(group){
  function skirt(p,top){if(!d)return;const v=[];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,u=a[0]+(b[0]-a[0])*(j+1)/n,w=a[1]+(b[1]-a[1])*(j+1)/n;const deep=look?.7:.12,ya=y(x,z)-deep,yb=y(u,w)-deep;v.push(x,ya,z,u,yb,w,u,top,w,x,ya,z,u,top,w,x,top,z);}}if(v.length)mesh(v,null,0xaaa18e);}
  return {y,paintedSurfaces,surface,ribbon,foundation,skirt,data:d};
 }
+// Set the trimmed planting off the steps. It belongs to the campus,
+// so the workshop can still show the entire elevation.
+function quadGrounds(n,b,ground){
+ const {nx,nz}=n.photoEdge,key=n.profile.key,nevin=key==='nevin';
+ const yaw=Math.atan2(nx,nz);
+ const local=(x,z,u,d)=>[x+nz*u+nx*d,z-nx*u+nz*d];
+ for(const [i,[x,z]] of n.expandedAudit.doors.entries()){
+   const at=(u,d)=>local(x,z,u,d);
+   for(const s of [-1,1]){
+     const offsets=nevin?[2.58,5.98]:[2.11,4.99];
+     const path=offsets.map(u=>at(s*u,nevin?1.47:1.195));
+     voxelHedge(b,ground,path,nevin?1.91:1.53,nevin?1.36:1.06,Number(n.id)+i*8+s);
+   }
+   if((nevin||key==='cheek')&&i===0){
+     const [u,v]=at(nevin?-3.97:2.77,nevin?3.22:2.57);
+     const y=ground.y(u,v);
+     b.box(u,y+.51,v,.58,1.09,.584,0x443731,yaw);
+     for(let j=-2;j<=2;j++){
+       const [a,c]=local(u,v,j*.097,.293);
+       b.box(a,y+.49,c,.086,.87,.057,0x997453,yaw);
+     }
+     b.box(u,y+1.151,v,.63,.118,.65,0x534741,yaw);
+     for(const sign of [-1,1]){
+       const [a,c]=local(u,v,sign*.262,0);
+       b.box(a,y+1.047,c,.075,.148,.58,0x493a32,yaw);
+     }
+   }
+ }
+}
+
 function mappedWidth(t,kind){const raw=t.width||t.est_width||'',m=String(raw).match(/^\s*(\d+(?:\.\d+)?)\s*(m|ft|feet|')?\s*$/i);if(m){const w=Number(m[1])*((m[2]&&m[2]!=='m')?.3048:1);if(w>=.4&&w<=30)return w;}if(kind==='path')return t.highway==='steps'?1.7:t.highway==='cycleway'?2.5:t.highway==='pedestrian'?3:1.8;const lanes=Number(t.lanes);if(lanes>=1&&lanes<=8)return lanes*3.1;return {trunk:10,primary:9,secondary:8,tertiary:7,residential:6,service:3.5,track:3}[t.highway]||5;}
 function pathColor(t){if(t.surface==='brick'||t.surface==='paving_stones'||t.surface==='sett')return 0xb49176;if(t.surface==='asphalt')return 0x8a9091;if(t.surface==='concrete'||t.footway==='sidewalk')return 0xc4c2b7;if(['grass','dirt','ground','gravel'].includes(t.surface))return 0xb2a080;return C.path;}
 
@@ -798,7 +828,9 @@ const n=prepareBuilding(f,ground,profile,evidence,imagery,catalog.get(String(f.i
 const {height,pitched,roofRise,roofColor}=n;
 const low=batch();if(low.mass)low.mass(n,profile?.roofColor||roofColor||C.roof);else if(!measuredRoof(low,n,true))rows(p,1,(l,r,z)=>{low.box((l+r)/2,height/2,z,r-l+1,height,1,0xa16a55);let start=l,last=-1;for(let x=l;x<=r+.01;x++){const y=pitched?Math.min(roofRise,Math.floor(dist(p,x,z)*.48/.5)*.5):0;if(last<0){start=x;last=y;}if(y!==last){low.box((start+x-1)/2,height+last/2+.15,z,x-start,last+.3,1,profile?.roofColor||roofColor||C.roof);start=x;last=y;}}low.box((start+r)/2,height+last/2+.15,z,r-start+1,last+.3,1,profile?.roofColor||roofColor||C.roof);});
 if(!low.mass)for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[c,d]=p[i];const len=Math.hypot(c-a,d-b);if(len<1)continue;const angle=-Math.atan2(d-b,c-a);let nx=-(d-b)/len,nz=(c-a)/len;if(inside(p,(a+c)/2+nx*.3,(b+d)/2+nz*.3)){nx=-nx;nz=-nz;}const floors=Math.max(1,Math.min(8,Math.round(height/3.4))),bays=Math.max(1,Math.round(len/3.2));for(let j=0;j<floors;j++)for(let k=0;k<bays;k++){if(len<2)continue;const t=(k+.5)/bays;low.box(a+(c-a)*t+nx*.54,(j+.55)*height/floors,b+(d-b)*t+nz*.54,Math.min(1.1,len/bays*.5),Math.min(1.55,height/floors*.5),.18,C.glass,angle);}low.box((a+c)/2,height-.15,(b+d)/2,len,.27,.32,C.stone,angle);}
-n.low=low.finish(new THREE.Group());n.low.userData.far=true;n.low.position.y=baseY;group.add(n.low);if(n.profile&&n.photoEdge&&!expandedKeys.has(n.profile.key)){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}nodes.push(n);if(n.name)named.push(n);
+n.low=low.finish(new THREE.Group());n.low.userData.far=true;n.low.position.y=baseY;group.add(n.low);if(n.profile&&n.photoEdge&&!expandedKeys.has(n.profile.key)){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}
+ if(n.porches)quadGrounds(n,trees,ground);
+ nodes.push(n);if(n.name)named.push(n);
 }
 base.finish(group);trees.finish(group);
 if(!oldSite&&oldBuilding){oldSite={x:hx,z:hz,baseY:ground.y(hx,hz),angle:Math.PI/2,height:9,name:'Old Centre (approximate position)',estimated:true,match:'historic coordinate only',p:[]};oldSite.baseY+=.48;assembleOldCentre(oldSite,oldBuilding,ground,null);group.add(oldBuilding);named.push(oldSite);}
@@ -846,7 +878,7 @@ if(n.extra){
 }
 const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.position.y=n.baseY||0;group.add(n.detail);n.low.visible=false;}controls.target.set(n.x,(n.baseY||0)+4,n.z);const range=n===oldSite?Math.max(46,56/camera.aspect):42;
  const offset=straight?0:12;
- camera.position.set(n.x+Math.sin(a)*range*side+Math.cos(a)*offset,(n.baseY||0)+(straight?5.5:n===oldSite?13:19),n.z+Math.cos(a)*range*side-Math.sin(a)*offset);if(n.profile?.doors){
+ camera.position.set(n.x+Math.sin(a)*range*side+Math.cos(a)*offset,(n.baseY||0)+(straight?5.5:n===oldSite?13:19),n.z+Math.cos(a)*range*side-Math.sin(a)*offset);if(n.profile?.doors&&!n.academicAudit){
    const cut=photoFront(residenceOutline(n.p),n.profile);
    const x=cut.a[0]+cut.ux*cut.len/2,z=cut.a[1]+cut.uz*cut.len/2;
    const door=n.profile.doors.find(([u,v])=>segmentDistance(u,v,cut.a,[cut.a[0]+cut.ux*cut.len,cut.a[1]+cut.uz*cut.len])<.2);
@@ -861,7 +893,7 @@ const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.posi
  if(n.academicAudit){
    const front=n.photoEdge,library=n.profile.key==='crounse';
    const {nx,nz}=front,[x,z]=n.academicAudit.entryOffset!==undefined?n.academicAudit.entrance:[front.x,front.z];
-   const focus={pearl:[48,5.5,.29],northside:[59,6.0,.12],bingham:[34,4.0,.28],norton:[48,5.3,.41],roush:[61,4.3,.13],sutcliffe:[43,5.8,-.28],carnegie:[31,4.4,-.3],young:[29,5.1,-.46]}[n.profile.key];
+   const focus={nevin:[33,5.5,-.36],caldwell:[34,5.4,.21],cheek:[37,5.3,-.23],yerkes:[34,5.2,-.59],pearl:[48,5.5,.29],northside:[59,6.0,.12],bingham:[34,4.0,.28],norton:[48,5.3,.41],roush:[61,4.3,.13],sutcliffe:[43,5.8,-.28],carnegie:[31,4.4,-.3],young:[29,5.1,-.46]}[n.profile.key];
    const range=focus?focus[0]:Math.max(library?43:37,(library?60:48)/camera.aspect);
    const tilt=focus?.[2]??.24;
    controls.target.set(x,n.baseY+(focus?.[1]??(library?6.7:4.2)),z);
@@ -872,7 +904,7 @@ const a=n.angle||0;if(n.profile&&!n.detail){n.detail=makeDetail(n);n.detail.posi
    }
    walkPoint=catalog.get(String(n.id))?.walk||{x:x+nx*16,z:z+nz*16,yaw:Math.atan2(nx,nz)};
  }
- controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'photo-referenced exterior · '+(n.roofSource||'estimated roof heights'):n.profile?.doors?'photo-referenced exterior · entrance and window details estimated':elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · '+(n.evidence?'LiDAR roof geometry':'inferred roof')+' · inferred side details':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
+ controls.update();ui.status.textContent=n.name+' · '+(n===oldSite?'photo-referenced exterior · '+(n.roofSource||'estimated roof heights'):n.profile?.doors?(catalog.get(String(n.id))?.assumptions||'photo-referenced exterior · entrance and window details estimated'):elevationSpecs[n.profile?.key]?'full voxel masonry shell · '+elevationSpecs[n.profile.key].coverage:n.profile?'photo-referenced front · '+(n.evidence?'LiDAR roof geometry':'inferred roof')+' · inferred side details':n.evidence?(n.evidence.roofModel?'Fitted '+n.evidence.roofModel.family+' roof · façade inferred':'LiDAR-derived complex roof · façade inferred'):'procedural façade; dimensions provisional');const ref=document.querySelector('#selectedPhoto');if(ref){ref.hidden=!n.profile;if(n.profile){ref.href=n.profile.photo;ref.textContent='Reference photograph: '+n.name;}const list=document.querySelector('#elevationRefs');if(list){list.replaceChildren();const record=elevationSpecs[n.profile?.key];if(record){const note=document.createElement('small');note.textContent=record.coverage;list.append(note);for(const [label,url] of record.refs){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;list.append(link);}}}}}
 const menu=document.createElement('optgroup');menu.label='More campus buildings';
 const explore=document.querySelector('#explore');
 for(const n of named){
@@ -902,7 +934,7 @@ function oldQuad(){
  document.querySelector('#elevationRefs').replaceChildren();
  ui.status.textContent='Old Quad · Nevin, Cooper-Ganfield, LaMotte-Tyler and Stevenson-Vinson';
 }
-function blocked(x,z){return additions.obstacles.some(p=>inside(p,x,z))||nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&(inside(n.p,x,z)||(n.extraFootprint&&inside(n.extraFootprint,x,z))))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
+function blocked(x,z){return additions.obstacles.some(p=>inside(p,x,z))||nodes.some(n=>Math.abs(x-n.x)<100&&Math.abs(z-n.z)<100&&(inside(n.p,x,z)||(n.extraFootprint&&inside(n.extraFootprint,x,z))||n.porches?.some(p=>inside(p,x,z))))||(oldSite?.p?.length&&inside(oldSite.p,x,z));}
 console.info('CentreCraft Old Centre placement:',oldSite?.match,oldSite?.x,oldSite?.z,'mapped buildings:',nodes.length);return {group,oldSite,oldQuad,inspectBuilding,walkStart:()=>walkPoint,groundHeight:ground.y,terrain:ground.data,evidence,hasLandmark(key){return named.some(n=>(n.profile?.key||n.key)===key);},focusLandmark(key){const n=named.find(n=>(n.profile?.key||n.key)===key);if(n){ui.select.value=String(named.indexOf(n));focus(n);}},buildingCount:nodes.length+additions.built.length+(oldSite?1:0),update,blocked,focusOld(side=1,straight=false){focus(oldSite,side,straight);},show(){walkPoint=null;inspection=null;controls.maxDistance=1700;camera.far=3000;camera.updateProjectionMatrix();scene.fog.near=1650;scene.fog.far=2900;const scale=Math.min(1.63,Math.max(1,1.08/camera.aspect));
  const portrait=camera.aspect<.86;
  camera.position.set(portrait?14:638,portrait?1020*scale:711,portrait?795:343);
